@@ -1401,3 +1401,51 @@ etiketi görünmeli.
 
 install.exe: HENÜZ GÜNCELLENMEDİ (önce kullanıcı doğrulayacak).
 ====================================================================
+
+====================================================================
+41) install.exe GÜNCELLENDİ + GITHUB PUSH (10.12.2026)
+====================================================================
+İstek: Tüm değişiklikler (Genie sekmesi, düzeltmeler) install.exe'e
+gelsin; ardından https://github.com/FellMySpike/ko reposuna commit+push,
+session.txt de aynı şekilde dahil olsun.
+
+install.exe REBUILD:
+- Mevcut install.exe'in 66.048 byte PE stub'ı (Get-Location kısayol
+  yaması dahil) ve KOVANPL1 kuyruğu korundu.
+- ZIP payload'ı canlı kurulumdan (870 dosya değiştirildi) yeniden
+  oluşturuldu; installer'a özel app/start.py (kovan_setup.ensure()),
+  app/kovan_setup.py, tools/install-interception.exe ZIP'ten korundu.
+- KRİTİK HATA: ilk rebuild'de kuyruktaki ZIP boyutu eski değerde kaldı
+  -> stub payload'ı 4546 byte ileriden aradı, kurulum sessizce başarısız
+  oldu. trailer = b"KOVANPL1" + uint32(len(zip_bytes)) + 4 sıfır
+  şeklinde güncellendi; payload başlangıcı tekrar 66048 oldu.
+- Yeni install.exe: 14.248.342 byte
+  SHA256: 82A7B419E1CDCD875CCAA00E54CD2FD842B25a39a3a1e0a9e248b8300c5c57a7
+  (büyük/küçük harf duyarsız: ...B25A39A3A1E0A9E248B8300C5C57A7)
+- Doğrulama: stub aynı, kuyruk aynı, ZIP testzip=None (873 dosya),
+  Genie HTML/worker/panel/core anahtarları VAR, setup çağrısı korundu.
+- İzole kurulum testi: %LOCALAPPDATA% geçici klasör, install.exe setup
+  klasöründen çalıştırıldı. Onay penceresine SendKeys girmeyince
+  Process.MainWindowHandle'a doğrudan WM_KEYDOWN/WM_KEYUP(0x0D)
+  gönderildi. Sonuç: start.exe kuruldu, Genie HTML/worker/api VAR,
+  kovan_setup.py ve sürücü kurucu VAR, kısayol setup klasöründe,
+  masaüstü kısayolu değişmedi.
+- Test süreçleri kapatıldı, test klasörleri silindi, kısayollar geri
+  düzeltildi. Çalışan kuruluma dokunulmadı.
+
+GITHUB:
+- Repo: https://github.com/FellMySpike/ko.git
+- Global gitconfig'teki henox insteadOf kuralı KULLANILMADI; remote
+  doğrudan FellMySpike URL'si.
+- C:\Users\tr\Desktop\kovan klasörü git repo yapıldı.
+- İlk repo SHA-1 ile oluşturulmuş; GitHub uzaktan object-format=sha256
+  duyurduğu için push "receiving end does not support hash algorithm"
+  hatası verdi. .git silinip `git init -b main --object-format=sha256`
+  ile yeniden kuruldu, aynı dosyalar commit'lendi.
+- İçerik: install.exe (güncel), session.txt (bu özet dosyasının kopyası),
+  README.md, .gitignore, app\ kaynak kodları (20 dosya), Kovan.lnk,
+  gizle.bat. install.exe.bak ignore edildi (yerel yedek).
+- Commit: 39884b2 "Kovan: HID/Interception, Genie sekmesi ve guncel installer"
+- Push:refs/heads/main -> main başarılı, `git ls-remote origin` ile
+  doğrulandı.
+====================================================================
