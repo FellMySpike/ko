@@ -1555,3 +1555,15 @@ NOTLAR:
   * `restart.py`: panel yeniden başlatıldı ("hazır: 1 oturum").
   * `install.exe` güncellendi (873 dosya, `testzip() == None`).
 ====================================================================
+
+====================================================================
+44) SUPPORT TIMER İSİMLERİ GÜNCELLENDİ (10.12.2026 22:16)
+====================================================================
+- İstek: Support timer isimlerinin "Wolf", "Çift defans", "Tekli defans"
+  olarak güncellenmesi.
+- Değişen dosya:
+  * C:\Users\tr\AppData\Local\Programs\Kovan\app\web\index.html
+- Doğrulama:
+  * `restart.py` panel hazır; `install.exe` güncellendi ve GitHub'a
+    pushlandı.
+====================================================================
