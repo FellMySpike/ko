@@ -97,6 +97,14 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:0 0 22px}
 .g-potrow .fld{min-width:130px}
 .g-potrow select{min-width:110px}
 .g-potrow label.chk{padding-bottom:8px}
+.g-reckey{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.g-reckey .fld{min-width:150px}
+.g-timer{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:#10131a;border:1px solid var(--line);border-radius:9px;padding:10px;margin-bottom:10px}
+.g-timer.off{opacity:.55}
+.g-timer .fld{min-width:100px}
+.g-timer input[type=number]{width:76px}
+.g-timer select{min-width:110px}
+.g-timer label.chk{padding-bottom:8px}
 @media(max-width:900px){.sk{grid-template-columns:40px 1fr 60px 100px}.sk>:nth-child(n+5){grid-column:2 / -1}}
 
 /* çekmece */
@@ -184,7 +192,10 @@ pre#logbox{margin:0;background:#0c0e13;border:1px solid var(--line);border-radiu
         <div class="g-modes">
           <button class="btn g-toggle" data-gk="attack_mode">Attack mode</button>
           <button class="btn g-toggle" data-gk="r_attack_mode">R Attack Mode</button>
-          <button class="btn g-toggle" data-gk="recovery_mode">Recovery mode</button>
+          <div class="g-reckey">
+            <button class="btn g-toggle" data-gk="recovery_mode">Recovery mode</button>
+            <label class="fld">Recovery tuşu<input id="g-recovery-key" type="text" placeholder="ör. 4"></label>
+          </div>
         </div>
         <h3>Skills register (8 slot)</h3>
         <div class="g-slots" id="g-attack-slots"></div>
@@ -208,6 +219,9 @@ pre#logbox{margin:0;background:#0c0e13;border:1px solid var(--line);border-radiu
         <div class="g-modes">
           <button class="btn g-toggle" data-gk="support_2nd_skill">2. skill otomatik kullan</button>
         </div>
+        <h3>Wolf defans / destek tuşları (3 tuş)</h3>
+        <p class="sub">Dakika (0-3) ve saniye yaz; sadece saniye de yazabilirsin. "Aralıklı" tiklenirse seçilen aralıkta rastgele basılır.</p>
+        <div id="g-support-timers"></div>
         <h3>Support skills (8 slot)</h3>
         <div class="g-slots" id="g-support-slots"></div>
       </div>
@@ -695,11 +709,17 @@ async function calibrate(kind, side) {
 const GEN_DEFAULT = {
   genie_enabled: true,
   attack_mode: true, r_attack_mode: false, recovery_mode: true, support_2nd_skill: false,
+  recovery_key: "",
   use_recovery_skill_at: 65, attack_range: 51,
   hp_potion_at: 75, mp_potion_at: 30,
   attack_slots: [], support_slots: [],
   hp_potion:  {key:"", interval:0, random:false, range:"5-7"},
   mp_potion:  {key:"", interval:0, random:false, range:"5-7"},
+  support_timers: [
+    {label:"Wolf ikili defans", on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"},
+    {label:"Wolf tekli defans", on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"},
+    {label:"Ek destek tuşu",    on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"}
+  ],
   other: {o1:true,o2:true,o3:true,o4:true,o5:true,o6:true,o7:true,o8:true,o9:true}
 };
 for (let i = 0; i < 8; i++) {
@@ -767,6 +787,38 @@ function geniePotions() {
     scheduleGenieSave();
   }));
 }
+function genieSupportTimers() {
+  const ranges = [
+    ["1-3","1-3 sn"], ["3-5","3-5 sn"], ["5-7","5-7 sn"], ["7-9","7-9 sn"],
+    ["9-12","9-12 sn"], ["12-15","12-15 sn"], ["15-20","15-20 sn"],
+    ["20-30","20-30 sn"], ["30-45","30-45 sn"], ["45-60","45-60 sn"],
+    ["60-120","1-2 dk"], ["120-180","2-3 dk"]
+  ];
+  $("#g-support-timers").innerHTML = GEN.support_timers.map((d, i) => `
+    <div class="g-timer ${d.on ? "" : "off"}" data-st="${i}">
+      <label class="chk"><input type="checkbox" data-tf="on" ${d.on ? "checked" : ""}> Açık</label>
+      <label class="fld">${esc(d.label)}<input type="text" data-tf="key" placeholder="tuş" value="${esc(d.key || "")}"></label>
+      <label class="fld">Dakika<input type="number" data-tf="minute" min="0" max="3" value="${Math.max(0, Math.min(3, +d.minute || 0))}"></label>
+      <label class="fld">Saniye<input type="number" data-tf="second" min="0" max="59" value="${Math.max(0, Math.min(59, +d.second || 0))}"></label>
+      <label class="chk"><input type="checkbox" data-tf="random" ${d.random ? "checked" : ""}> Aralıklı</label>
+      <label class="fld">Aralık<select data-tf="range">${ranges.map(r => `<option value="${r[0]}" ${r[0] === d.range ? "selected" : ""}>${r[1]}</option>`).join("")}</select></label>
+    </div>`).join("");
+  $$("#g-support-timers .g-timer").forEach((box, i) => {
+    $$("[data-tf]", box).forEach(el => el.addEventListener("change", () => {
+      const d = GEN.support_timers[i], f = el.dataset.tf;
+      if (!d) return;
+      if (el.type === "checkbox") d[f] = el.checked;
+      else if (f === "key") d[f] = el.value.trim().toUpperCase();
+      else { d[f] = Math.max(0, Math.min(f === "minute" ? 3 : 59, parseInt(el.value, 10) || 0)); el.value = d[f]; }
+      box.classList.toggle("off", !d.on);
+      const rng = $('[data-tf="range"]', box);
+      if (rng) rng.disabled = !d.random;
+      scheduleGenieSave();
+    }));
+    const rng = $('[data-tf="range"]', box);
+    if (rng) rng.disabled = !GEN.support_timers[i].random;
+  });
+}
 function genieSliders() {
   for (const group of ["attack", "recover"]) {
     $(`#g-${group}-sliders`).innerHTML = GEN_SLIDERS[group].map(s => `
@@ -793,6 +845,8 @@ function fillGenie() {
     b.textContent = (GEN_LABELS[k] || k) + ": " + (on ? "On" : "Off");
   });
   $$("[data-gk][type=checkbox]").forEach(el => el.checked = !!GEN[el.dataset.gk]);
+  const rk = $("#g-recovery-key");
+  if (rk) rk.value = GEN.recovery_key || "";
   for (const group of ["attack", "support"]) {
     $$(`#g-${group}-slots .g-slot`).forEach((row, i) => {
       const d = GEN[`${group}_slots`][i] || {on:false,key:"",party:false};
@@ -825,7 +879,13 @@ async function loadGenie() {
     if (!Array.isArray(GEN[`${g}_slots`])) GEN[`${g}_slots`] = JSON.parse(JSON.stringify(GEN_DEFAULT[`${g}_slots`]));
   for (const k of ["hp", "mp"])
     if (!GEN[k + "_potion"]) GEN[k + "_potion"] = JSON.parse(JSON.stringify(GEN_DEFAULT[k + "_potion"]));
-  genieSlots("attack"); genieSlots("support"); geniePotions(); genieSliders();
+  if (!Array.isArray(GEN.support_timers))
+    GEN.support_timers = JSON.parse(JSON.stringify(GEN_DEFAULT.support_timers));
+  else
+    GEN_DEFAULT.support_timers.forEach((d, i) => {
+      GEN.support_timers[i] = Object.assign({}, d, GEN.support_timers[i] || {});
+    });
+  genieSlots("attack"); genieSlots("support"); geniePotions(); genieSupportTimers(); genieSliders();
   $("#g-other-list").innerHTML = GEN_OTHER.map(([k, label]) =>
     `<label class="chk"><input type="checkbox" data-go="${k}"> ${label}</label>`).join("");
   $$("#g-other-list [data-go]").forEach(el => el.onchange = () => {
@@ -833,6 +893,8 @@ async function loadGenie() {
   });
   $$(".g-toggle").forEach(b => b.onclick = () => { GEN[b.dataset.gk] = !GEN[b.dataset.gk]; fillGenie(); scheduleGenieSave(); });
   $$("[data-gk][type=checkbox]").forEach(el => el.onchange = () => { GEN[el.dataset.gk] = el.checked; scheduleGenieSave(); });
+  const rkInput = $("#g-recovery-key");
+  if (rkInput) rkInput.onchange = () => { GEN.recovery_key = rkInput.value.trim().toUpperCase(); scheduleGenieSave(); };
   fillGenie();
 }
 async function saveGenie() {

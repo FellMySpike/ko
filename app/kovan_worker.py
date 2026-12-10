@@ -126,6 +126,8 @@ class Worker:
         self.cfg, self.cfg_mtime, self.p = {}, 0, None
         self.genie = {}          # Knight Genie ayarları (genie.json; yoksa mevcut davranış)
         self.next_support = 0.0
+        self.next_support_timers = {}   # support zamanlayıcıları (wolf ikili/tekli vb.)
+        self.next_recovery = 0.0        # attack > recovery tuşu
         self.next_hp = 0.0
         self.next_mp = 0.0
         self.hwnd, self.kills, self.s = 0, 0, None
@@ -379,6 +381,71 @@ class Worker:
             setattr(self, attr, now + max(1.0, interval or 1.0))
             self.tap(vk)
 
+    def genie_recovery(self):
+        """Attack > Recovery mode yanındaki tuş.
+
+        "Use recovery skill at %" eşiği ve mevcut HP yüzdesi kullanılır.
+        Barın kendisini okuma işlevi ileride tamamlanacak; şimdi mevcut
+        HP verisi (check_pots / state['hp']) varsa ona göre basılır.
+        """
+        k = str(self.genie.get("recovery_key", "") or "").strip().upper()
+        if not k:
+            return
+        try:
+            vk = K.vk_of(k)
+        except ValueError:
+            return
+        pct = self.state.get("hp")
+        if pct is None:
+            return                      # bar okunamıyorsa basma (işlev sonra)
+        try:
+            threshold = float(self.genie.get("use_recovery_skill_at", 65) or 65)
+        except (TypeError, ValueError):
+            threshold = 65.0
+        if pct > threshold:
+            return
+        now = time.time()
+        if now < self.next_recovery:
+            return
+        self.next_recovery = now + 3.0   # aynı eşik altında 3 sn'de bir
+        self.tap(vk)
+        self.log.info("Recovery tuşu basıldı (%s, HP %%%d <= %%%d)", k, pct, threshold)
+
+    def genie_support_timers(self):
+        """Support: wolf ikili/tekli defans + ek tuş için dakika/saniye zamanlayıcı."""
+        now = time.time()
+        for i, d in enumerate(self.genie.get("support_timers") or []):
+            if not isinstance(d, dict) or not d.get("on"):
+                continue
+            k = str(d.get("key", "") or "").strip().upper()
+            if not k:
+                continue
+            try:
+                vk = K.vk_of(k)
+            except ValueError:
+                continue
+            try:
+                minutes = max(0, min(3, int(d.get("minute", 0) or 0)))
+                seconds = max(0, min(59, int(d.get("second", 0) or 0)))
+            except (TypeError, ValueError):
+                minutes = seconds = 0
+            delay = None
+            if d.get("random"):
+                bits = str(d.get("range", "5-7")).split("-")
+                try:
+                    lo, hi = int(bits[0]), int(bits[1])
+                except (ValueError, IndexError):
+                    lo, hi = 5, 7
+                lo, hi = max(1, lo), max(lo, hi)
+                delay = random.uniform(lo, hi)
+            elif minutes or seconds:
+                delay = float(minutes * 60 + seconds)
+            if delay is None or now < self.next_support_timers.get(i, 0):
+                continue
+            self.next_support_timers[i] = now + delay
+            self.tap(vk)
+            self.log.info("Support tuşu %d basıldı (%s, %.1f sn)", i + 1, k, delay)
+
     def genie_duties(self):
         """Genie recovery / support tuşları. Kapalıysa hiçbir şey yapmaz."""
         g = self.genie
@@ -387,6 +454,7 @@ class Worker:
         if g.get("recovery_mode"):
             self.genie_potion("hp")
             self.genie_potion("mp")
+            self.genie_recovery()
 
         # Support: 2. skill otomatik kullanımı (açık slotlar, 60 sn aralıkla).
         if g.get("support_2nd_skill"):
@@ -396,6 +464,8 @@ class Worker:
                 self.next_support = now + 60.0
                 for vk in skeys:
                     self.tap(vk)
+        # Wolf ikili/tekli defans ve ek destek tuşları (kendi dakika/saniye aralıkları).
+        self.genie_support_timers()
 
     def move(self, dirs, sec):
         vks = [self.p["move"][d] for d in dirs]
@@ -481,12 +551,15 @@ class Worker:
             p = self.p
             # GENIE: açık attack slotları varsa mevcut skill havuzu yerine onlar kullanılır.
             # Genie kapalıysa veya slot boşsa aşağıdaki mevcut mantık birebir çalışır.
-            gkeys = self.genie_keys("attack") if self.genie.get("genie_enabled", True) and self.genie.get("attack_mode") else []
+            genie_on = self.genie.get("genie_enabled", True)
+            gkeys = self.genie_keys("attack") if genie_on and self.genie.get("attack_mode") else []
             if gkeys:
                 self.tap(random.choice(gkeys))
                 self.sleep(p["delay"])
-                if self.genie.get("r_attack_mode") and p["plain_key"]:
-                    self.plain_hits(p["plain_hits"])   # "düz vuruş yap" ile aynı aralık/sayı
+            # R Attack Mode: attack slot'u açık olmasa da, Attack mode kapalıyken de R basılır.
+            if genie_on and self.genie.get("r_attack_mode") and p["plain_key"]:
+                self.plain_hits(p["plain_hits"])   # "düz vuruş yap" ile aynı tuş/sayı/aralık
+            if gkeys:
                 continue
             # Öncelik: skill_only > plain_only. "Sadece skill" tikliyse plain_only
             # arkada kalmış olsa bile skill atılır (tikler otomatik kaydedilirken
