@@ -1449,3 +1449,82 @@ GITHUB:
 - Push:refs/heads/main -> main başarılı, `git ls-remote origin` ile
   doğrulandı.
 ====================================================================
+
+====================================================================
+42) GENIE: RECOVERY TUŞU + WOLF DEFANS ZAMANLAYICILARI + R DÜZELTMESİ (10.12.2026 21:17)
+====================================================================
+İstek (kullanıcı):
+  1) Attack'ta Recovery mode'un yanına tuş alanı; yazılan tuş bu modda
+     çalışsın. Bar entegrasyonu daha önce kurulmuştu; barın kendi işlevi
+     sonra yapılacak.
+  2) Support'ta "Wolf ikili defans" ve "Wolf tekli defans" (+ genelde
+     3 tuş) olsun; yanlarında tuş, dakika (0-3) ve saniye alanları;
+     dakikaya 2 yazılırsa 2 dakikada bir, sadece saniye yazılabilsin.
+     "Aralıklı" tick'i de bunlara gelsin.
+  3) R Attack Mode açıkken R tuşu basmıyordu; düzelt.
+  4) Her değişiklik GitHub'a commit+push, sonra install.exe güncelle,
+     session.txt'ye yaz.
+
+DEĞİŞEN DOSYALAR:
+  - app\web\index.html (repo + canlı kurulum)
+  - app\kovan_worker.py (repo + canlı kurulum)
+  - install.exe (yeniden paketlendi)
+  - session.txt (bu bölüm)
+
+YAPILAN:
+  1) Attack: Recovery mode butonunun yanına "#g-recovery-key" input'u
+     eklendi; GEN_DEFAULT.recovery_key. fillGenie/loadGenie bu alanı
+     doldurup 400 ms debounce ile genie.json'a kaydediyor.
+     Worker.genie_recovery(): "Use recovery skill at %" eşiği ve mevcut
+     state["hp"] kullanılır; bar okunamıyorsa basmaz (bar işlevi sonra),
+     eşik altında 3 sn'de bir basar.
+  2) Support: #g-support-timers içinde 3 zamanlayıcı satırı:
+     "Wolf ikili defans", "Wolf tekli defans", "Ek destek tuşu".
+     Her birinde Açık tick'i, tuş, Dakika (0-3), Saniye (0-59),
+     "Aralıklı" tick'i ve aralık select'i (1-3 sn ... 2-3 dk; değerler
+     saniye: 60-120 / 120-180). Eski 2. skill toggle'ı ve 8 slot korundu.
+     Worker.genie_support_timers(): sabit aralık = dakika*60+saniye;
+     "Aralıklı" ise seçilen aralıkta random.uniform. next_support_timers
+     sözlüğü ile bağımsız zamanlama.
+  3) R Attack Mode hatası: R basışı "if gkeys:" bloğunun İÇİNDEydi;
+     attack slot'u kapalı veya Attack mode kapalıyken hiç R basılmıyordu.
+     Artık genie_enabled + r_attack_mode ise slot'lardan bağımsız basılır;
+     skill varsa skill + R birlikte, R iki kez basılmaz.
+  4) GitHub: kod commit'i 0757020
+     "Genie: recovery tuşu, wolf defans zamanlayıcıları, R Attack Mode
+     düzeltmesi" -> main'e push edildi. (Not: remote URL'sinde kullanıcı
+     adı yoksa credential manager henox1 hesabını arayıp takılıyor;
+     push, https://FellMySpike@github.com/FellMySpike/ko.git ile
+     yapıldı. Remote değiştirilmedi.)
+
+DOĞRULAMA:
+  - py_compile (kovan_worker.py): temiz. index.html <script> node --check: OK.
+  - İzole mantık testi (test_kovan_genie.py): 4/4 geçti ->
+      R slotsuz tek başına, skill+R tekrarsız, recovery eşik+cooldown,
+      support 2dk / 30sn / rastgele / kapalı satır.
+  - restart.py: panel yeniden başlatıldı, "hazır: 1 oturum".
+  - GET panel: g-recovery-key / Wolf ikili defans / support_timers VAR.
+  - install.exe: 873 dosya, testzip=None, stub 66.048 byte aynı,
+    KOVANPL1 kuyruğu + ZIP boyutu doğru, Get-Location kısayol yaması
+    korundu. Yeni özelliklerin tümü ZIP içinde doğrulandı.
+  - İzole kurulum testi: geçici %LOCALAPPDATA% + çalışma dizini;
+    kurulum onay penceresindeki "Evet" gönderildi. start.exe,
+    kovan_worker.py, index.html (yeni alanlar), kovan_setup.py,
+    interception.dll, sürücü kurucu ve setup klasöründe Kovan.lnk
+    kuruldu. Masaüstü kısayolu değişmedi. Test süreçleri kapatıldı,
+    test klasörü silindi. Canlı panel HTTP 200, çalışmaya devam ediyor.
+
+install.exe (SON SÜRÜM):
+  - Boyut: 14.249.796 byte
+  - SHA256: 237EFBEEC1662AE14EDBDE3ACC3036934C62C2E11120940B22C51F91CD72C2D5
+  - install.exe.bak (son iyi baz noktası) dokunulmadı.
+
+NOTLAR:
+  - Canlı kurulumun app\ dosyaları güncellendi ve panel restart edildi;
+    panel.json / config.json / genie.json / state.json'a dokunulmadı.
+  - Eski genie.json'da yeni anahtarlar (recovery_key, support_timers)
+    yok; panel GEN_DEFAULT, worker kendi varsayılanları ile tamamlıyor.
+    Ayar kaydedildiğinde yeni anahtarlar genie.json'a yazılır.
+  - Bar işlevi (gerçek HP yüzdesini oyun ekranından okuma) bu turda
+    YAPILMADI; mevcut state["hp"] altyapısı kullanıldı.
+====================================================================
