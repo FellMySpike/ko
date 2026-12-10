@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+*.log
+install.exe.yeni
+install.exe.bak

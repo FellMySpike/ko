@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kovan</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4l24 14v28L32 60 8 46V18z' fill='%237c93ff'/%3E%3Cpath d='M32 18l12 7v14l-12 7-12-7V25z' fill='%2312141a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0e1015; --surface:#161922; --surface2:#1d212c; --line:#272c3a; --text:#e8eaf0; --muted:#8a90a2;
+  --accent:#7c93ff; --ok:#3ecf8e; --warn:#f5a524; --bad:#ff5d6c; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(14,16,21,.92);backdrop-filter:blur(8px);z-index:5;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:.2px}
+.brand small{font-weight:400;color:var(--muted);font-size:12px}
+.summary{display:flex;gap:8px;flex-wrap:wrap}
+.pill{padding:4px 11px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.pill b{color:var(--text)}
+.spacer{flex:1}
+.toolbar{display:flex;gap:6px;flex-wrap:nowrap;align-items:center;white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--surface2);padding:7px 13px;border-radius:9px;cursor:pointer;transition:.15s}
+.btn:hover{background:#262b39;border-color:#38405a}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0b0d12;font-weight:600}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.danger{color:var(--bad);border-color:#4a2a31;background:#2a1a1e}
+.btn.live{background:#14291f;border-color:var(--ok);color:var(--ok);font-weight:600;box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 25%,transparent),inset 0 2px 4px rgba(0,0,0,.4);transform:translateY(1px)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.icon{padding:5px 9px}
+input[type=text],input[type=number],select{background:#10131a;border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+main{padding:20px 22px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:11px}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,var(--muted))}
+.row{display:flex;align-items:center;gap:8px}
+.title{font-weight:700;font-size:16px}
+.badge{margin-left:auto;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:700;color:#0b0d12;background:var(--c,var(--muted))}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted));box-shadow:0 0 0 3px color-mix(in srgb,var(--c,var(--muted)) 25%,transparent)}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11.5px;color:var(--muted);background:#10131a;border:1px solid var(--line);border-radius:7px;padding:2px 8px}
+.tag.bad{color:var(--bad);border-color:#4a2a31}
+.tag.warn{color:var(--warn);border-color:#4a3a1c}
+.tag.ok{color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#10131a;border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.stat span{display:block;font-size:11px;color:var(--muted)}
+.stat b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#10131a;color:var(--muted);border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer;transition:.15s}
+.chip.on{background:color-mix(in srgb,var(--accent) 18%,#10131a);border-color:var(--accent);color:var(--text)}
+.chip:hover{border-color:#4a5578}
+.err{font-size:12px;color:var(--warn);background:#2a2214;border:1px solid #4a3a1c;border-radius:8px;padding:6px 9px}
+.actions{display:flex;gap:6px;margin-top:auto}
+.actions .grow{flex:1}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:0 0 22px}
+
+.nav{display:flex;gap:4px;background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:3px}
+.nav button{background:none;border:0;border-radius:8px;padding:6px 14px;color:var(--muted);cursor:pointer}
+.nav button.on{background:var(--accent);color:#0b0d12;font-weight:600}
+.view{display:none}.view.on{display:block}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.panel h2{margin:0 0 4px;font-size:15px}
+.panel .sub{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+.sk{display:grid;grid-template-columns:44px minmax(110px,1fr) 70px 108px 112px 170px 84px;gap:8px;align-items:center;margin-bottom:8px}
+.sk.head{color:var(--muted);font-size:11.5px;margin-bottom:6px}
+.sk input[type=checkbox]{width:18px;height:18px;justify-self:center}
+.sk .iv{display:flex;gap:6px}.sk .iv input{width:64px}.sk .iv select{width:56px;padding:7px 4px}
+.sk.off input[type=text],.sk.off select{opacity:.55}
+.potgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+.hr{height:1px;background:var(--line);margin:14px 0}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag.hp{color:#ff8a94}.tag.mp{color:#8fb1ff}
+/* Genie sekmesi (yalnızca ekleme) */
+.genie-tabs{display:flex;gap:4px;margin-bottom:16px;background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:3px;width:max-content;max-width:100%;flex-wrap:wrap}
+.genie-tabs button{background:none;border:0;border-radius:8px;padding:7px 16px;color:var(--muted);cursor:pointer}
+.genie-tabs button.on{background:var(--accent);color:#0b0d12;font-weight:600}
+.genie-pane{display:none}.genie-pane.on{display:block}
+.g-modes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.g-toggle{min-width:180px;text-align:left}
+.g-toggle.on{background:#14291f;border-color:var(--ok);color:var(--ok)}
+.g-slots{display:grid;grid-template-columns:repeat(4,minmax(90px,1fr));gap:8px;margin:8px 0 16px}
+.g-slot{display:flex;align-items:center;gap:6px;background:#10131a;border:1px solid var(--line);border-radius:9px;padding:6px}
+.g-slot input[type=checkbox]{width:17px;height:17px;flex:none}
+.g-slot input[type=text]{padding:5px 7px}
+.g-slot.off{opacity:.55}
+.g-slider{display:flex;align-items:center;gap:8px;margin:12px 0;flex-wrap:wrap}
+.g-slider .g-name{min-width:190px;color:var(--muted);font-size:12.5px}
+.g-slider .g-val{min-width:64px;text-align:center;font-weight:600;color:var(--text)}
+.g-slider input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.g-slider .btn{padding:4px 9px}
+.g-potrow{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.g-potrow .fld{min-width:130px}
+.g-potrow select{min-width:110px}
+.g-potrow label.chk{padding-bottom:8px}
+@media(max-width:900px){.sk{grid-template-columns:40px 1fr 60px 100px}.sk>:nth-child(n+5){grid-column:2 / -1}}
+
+/* çekmece */
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.2s;z-index:8}
+#veil.on{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--surface);border-left:1px solid var(--line);transform:translateX(100%);transition:.25s;z-index:9;display:flex;flex-direction:column}
+#drawer.on{transform:none}
+.dhead{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dhead h2{margin:0;font-size:17px}
+.tabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:11px 12px;cursor:pointer}
+.tab.on{color:var(--text);border-color:var(--accent)}
+.dbody{flex:1;overflow:auto;padding:18px 20px}
+.pane{display:none}.pane.on{display:block}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.f.one{grid-template-columns:1fr}
+label.fld{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted)}
+label.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);padding:6px 0}
+label.chk input{width:auto}
+h3{margin:20px 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h3:first-child{margin-top:0}
+.skrow{display:grid;grid-template-columns:34px 46px 1fr 1fr;gap:10px;align-items:center;margin-bottom:8px}
+.skrow input[type=checkbox]{width:18px;height:18px}
+.dfoot{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+pre#logbox{margin:0;background:#0c0e13;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.5 Consolas,monospace;white-space:pre-wrap;word-break:break-all;height:calc(100vh - 290px);overflow:auto}
+
+/* diyalog + toast */
+#modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:20}
+#modal.on{display:flex}
+#modal .box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(440px,92%)}
+#modal h2{margin:0 0 8px;font-size:17px}
+#modal p{color:var(--muted);margin:0 0 16px}
+#modal .col{display:flex;flex-direction:column;gap:8px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#2a1a1e;border:1px solid #4a2a31;color:var(--text);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;z-index:30;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#toast.good{background:#14291f;border-color:#1e4a35}
+#dead{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;z-index:50;text-align:center}
+#dead.on{display:flex}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 64 64"><path d="M32 4l24 14v28L32 60 8 46V18z" fill="#7c93ff"/><path d="M32 18l12 7v14l-12 7-12-7V25z" fill="#0e1015"/></svg>
+    Kovan <small>oturum yöneticisi</small>
+  </div>
+  <nav class="nav" id="nav">
+    <button class="on" data-v="v-sessions">Oturumlar</button>
+    <button data-v="v-genie">Genie</button>
+    <button data-v="v-skills">Skiller</button>
+    <button data-v="v-pots">Pot &amp; Can</button>
+  </nav>
+  <div class="summary" id="summary"></div>
+  <div class="spacer"></div>
+  <div class="toolbar">
+    <input type="text" id="filter" style="width:120px" title="Pencere başlığı filtresi" placeholder="Pencere başlığı">
+    <button class="btn" id="b-scan">⟳ Tara ve ata</button>
+    <button class="btn" id="b-f11" title="F11 ile başlat / durdur">⌨ F11</button>
+    <button class="btn danger" id="b-stopall">■ Durdur</button>
+    <button class="btn primary" id="b-startall">▶ Başlat</button>
+    <button class="btn icon" id="b-quit" title="Paneli kapat">⏻</button>
+  </div>
+</header>
+
+<main>
+  <section class="view on" id="v-sessions"><div class="grid" id="grid"></div></section>
+
+  <section class="view" id="v-genie">
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn g-toggle" data-gk="genie_enabled">Genie</button>
+      <span class="note" style="margin:0">Açıkken Genie tuşları kullanılır; kapalıyken Skiller sekmesindeki ayarlar çalışır.</span>
+    </div>
+    <div class="genie-tabs" id="genie-tabs">
+      <button class="on" data-gt="attack">Attack</button>
+      <button data-gt="recover">Recover</button>
+      <button data-gt="support">Support</button>
+      <button data-gt="other">Other</button>
+    </div>
+
+    <div class="genie-pane on" id="g-attack">
+      <div class="panel">
+        <h2>Attack</h2>
+        <p class="sub">Knight Genie saldırı ayarları. Açtığın tuşlar sırayla basılır; kapalı slotlar kullanılmaz.</p>
+        <div class="g-modes">
+          <button class="btn g-toggle" data-gk="attack_mode">Attack mode</button>
+          <button class="btn g-toggle" data-gk="r_attack_mode">R Attack Mode</button>
+          <button class="btn g-toggle" data-gk="recovery_mode">Recovery mode</button>
+        </div>
+        <h3>Skills register (8 slot)</h3>
+        <div class="g-slots" id="g-attack-slots"></div>
+        <div id="g-attack-sliders"></div>
+      </div>
+    </div>
+
+    <div class="genie-pane" id="g-recover">
+      <div class="panel">
+        <h2>Recover</h2>
+        <p class="sub">HP ve MP için birer tuş. Seçilen saniyede bir basılır; "Aralıklı" tiklenirse seçilen aralıkta rastgele basılır. Yüzde barlarıyla birlikte çalışacak (bar işlevi sonra ayarlanacak).</p>
+        <div id="g-recover-keys"></div>
+        <div id="g-recover-sliders"></div>
+      </div>
+    </div>
+
+    <div class="genie-pane" id="g-support">
+      <div class="panel">
+        <h2>Support</h2>
+        <p class="sub">Destek skilleri. Party kutusu işaretli slotlar parti hedeflemesi için ayrılır (şimdilik yalnızca kaydedilir).</p>
+        <div class="g-modes">
+          <button class="btn g-toggle" data-gk="support_2nd_skill">2. skill otomatik kullan</button>
+        </div>
+        <h3>Support skills (8 slot)</h3>
+        <div class="g-slots" id="g-support-slots"></div>
+      </div>
+    </div>
+
+    <div class="genie-pane" id="g-other">
+      <div class="panel">
+        <h2>Other</h2>
+        <p class="sub">Resimdeki ek seçenekler. Şimdilik yalnızca arayüz ve kayıt; işlevleri sonra ayarlanacak.</p>
+        <div id="g-other-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-skills">
+    <div class="panel">
+      <h2>Düz vuruş (auto attack)</h2>
+      <p class="sub">Tüm oturumlar için geçerli. Tuş oyundaki düz vuruş tuşudur.</p>
+      <div class="f" style="max-width:640px">
+        <label class="fld">Düz vuruş tuşu<input type="text" data-g="plain_key"></label>
+        <label class="fld">Düz vuruşlar arası bekleme (sn)<input type="text" data-g="plain_delay"></label>
+      </div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" data-g="skill_only" id="g-skillonly"> <b>Sadece skill at</b> <span style="color:var(--muted)">(tikliyken düz vuruş karışmaz; buff ve pot çalışmaya devam eder)</span></label>
+      <label class="chk"><input type="checkbox" data-g="plain_only" id="g-only"> <b>Sadece düz vuruş yap</b> <span style="color:var(--muted)">(tikliyken saldırı skilleri atılmaz)</span></label>
+      <label class="chk"><input type="checkbox" data-g="plain_mix" id="g-mix"> <b>Skillerin arasına düz vuruş sıkıştır</b> <span style="color:var(--muted)">(her saldırı skillinden sonra)</span></label>
+      <div class="f" style="max-width:640px;margin-top:6px">
+        <label class="fld">Her skillden sonra kaç düz vuruş<input type="text" data-g="plain_hits"></label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="margin-bottom:8px"><h2 style="margin:0">Skiller (8 slot)</h2><span class="spacer"></span><button class="btn primary sm" id="g-save-skills-top">Kaydet</button></div>
+      <p class="sub">Tüm oturumlarda aynı liste kullanılır; bir skilli yalnızca belirli oturumlarda kapatmak için Oturumlar sekmesindeki kartlardaki skill düğmelerini kullan.
+        <b>Saldırı</b> skilleri tam rastgele seçilir (her oturum kendi rastgeleliğiyle, sabit sıra yok). <b>Buff</b> skilleri belirlediğin aralıkta otomatik basılır; ilk basış başlatınca hemen yapılır.</p>
+      <div class="sk head"><span style="text-align:center">Kullan</span><span>Ad</span><span>Tuş</span><span>Tür</span><span>Sonraki bekleme (ms)</span><span>Buff aralığı</span><span>Önce tuş</span></div>
+      <div id="skrows"></div>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" data-g="no_repeat"> Üst üste aynı saldırı skillini tekrar etme <span style="color:var(--muted)">(kapalıyken tamamen bağımsız rastgele seçim)</span></label>
+      <p class="sub" style="margin:8px 0 0">“Sonraki bekleme” boşsa oturumun genel “skill arası bekleme” süresi kullanılır. “Önce tuş” opsiyoneldir (ör. buff için kendini hedefleme tuşu).</p>
+    </div>
+  </section>
+
+  <section class="view" id="v-pots">
+    <div class="potgrid" id="potgrid"></div>
+    <div class="panel">
+      <h2>Kontrol</h2>
+      <div class="f" style="max-width:640px">
+        <label class="fld">Can/mana kontrol aralığı (ms)<input type="text" data-g="pots.check"></label>
+      </div>
+      <div class="bar" style="margin-top:12px">
+        <select id="bars-n" style="width:140px"></select>
+        <button class="btn sm" id="bars-test">Test oku</button><span class="note" id="bars-out" style="margin:0"></span>
+      </div>
+      <p class="note">Yüzde, pencerenin ekranındaki can/mana barının dolu kısmı okunarak bulunur (oyun belleğine dokunulmaz). Bu yüzden pencere görünür olmalı: küçültülmemiş ve üst üste binmemiş (Döşe 4×2 işini görür). Bar okunamazsa pot basılmaz.</p>
+    </div>
+    <button class="btn primary" id="g-save-pots">Kaydet (tüm oturumlara uygula)</button>
+  </section>
+</main>
+<footer>Parola ve hesap bilgisi hiçbir yerde istenmez veya saklanmaz · Veri klasörü: %LOCALAPPDATA%\Kovan</footer>
+
+<div id="veil"></div>
+<aside id="drawer">
+  <div class="dhead"><span class="dot" id="d-dot"></span><h2 id="d-title">Oturum</h2><span class="badge" id="d-badge">-</span>
+    <span class="spacer"></span><button class="btn icon" id="d-close">✕</button></div>
+  <div class="tabs">
+    <button class="tab on" data-p="p-gen">Genel</button>
+    <button class="tab" data-p="p-loot">Loot</button>
+    <button class="tab" data-p="p-det">Algılama</button>
+    <button class="tab" data-p="p-log">Günlük</button>
+  </div>
+  <div class="dbody">
+    <div class="pane on" id="p-gen">
+      <h3>Pencere</h3>
+      <div class="f one"><label class="fld">Bağlı oyun penceresi<select id="d-win"></select></label></div>
+      <div class="f" style="margin-top:12px">
+        <label class="fld">X<input type="number" id="w-x"></label><label class="fld">Y<input type="number" id="w-y"></label>
+        <label class="fld">Genişlik<input type="number" id="w-w"></label><label class="fld">Yükseklik<input type="number" id="w-h"></label>
+      </div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <button class="btn sm" id="w-apply">Boyut / konumu uygula</button>
+        <button class="btn sm" id="w-read">↻ Mevcut değerleri oku</button>
+        <button class="btn sm" id="w-show">Göster</button>
+      </div>
+      <h3>Giriş</h3>
+      <div class="f">
+        <label class="fld">Giriş modu<select data-k="mode"><option value="post">Arka plan (yalnızca PostMessage katmanı)</option><option value="fg">Ön plan (odaklı, sırayla)</option></select></label>
+        <label class="fld">Tuş katmanı<select data-k="input_mode"><option value="hid">HID / sürücü (önerilen)</option><option value="sendinput">SendInput</option><option value="post" disabled>PostMessage — bu oyunda çalışmaz</option></select></label>
+        <label class="fld">HID sürücüsü<select data-k="input_backend"><option value="interception">Interception</option><option value="vhid">Sanal HID (vhid)</option><option value="hardware">Donanım (COM)</option></select></label>
+        <label class="fld">Klavye cihazı<input type="text" data-k="input_device"></label>
+        <label class="fld">Seri port (donanım)<input type="text" data-k="input_port"></label>
+        <label class="fld">Hedef tuşu<input type="text" data-k="target_key"></label>
+      </div>
+      <p class="note" id="hid-note">HID durumu kontrol ediliyor…</p>
+      <label class="chk"><input type="checkbox" data-k="target_repeat"> Hedef tuşuna sürekli bas <span style="color:var(--muted)">(canavarı sürekli seç)</span></label>
+      <div class="f" style="margin-top:6px">
+        <label class="fld">Basma aralığı (sn)<input type="text" data-k="target_interval"></label>
+      </div>
+      <h3>Hareket tuşları</h3>
+      <div class="f">
+        <label class="fld">Yukarı<input type="text" data-k="k_up"></label><label class="fld">Aşağı<input type="text" data-k="k_down"></label>
+        <label class="fld">Sol<input type="text" data-k="k_left"></label><label class="fld">Sağ<input type="text" data-k="k_right"></label>
+        <label class="fld">Dağılma süresi min (sn)<input type="text" data-k="spread_min"></label>
+        <label class="fld">Dağılma süresi maks (sn)<input type="text" data-k="spread_max"></label>
+      </div>
+      <h3>Saldırı</h3>
+      <div class="f">
+        <label class="fld">Skill arası bekleme (ms)<input type="text" data-k="skill_delay"></label>
+        <label class="fld">Maks. saldırı süresi (sn)<input type="text" data-k="attack_max"></label>
+      </div>
+    </div>
+
+    <div class="pane" id="p-loot">
+      <h3>Loot</h3>
+      <div class="f">
+        <label class="fld">Ölümden sonra bekleme (sn)<input type="text" data-k="loot_wait"></label>
+        <label class="fld">Loot sonrası tuş (opsiyonel)<input type="text" data-k="loot_key"></label>
+      </div>
+      <div class="f one" style="margin-top:12px"><label class="fld">Sağ tık noktaları (ekran merkezine göre px, “x,y; x,y”)<input type="text" data-k="loot_points"></label></div>
+
+      <h3>Kutu toplama (ölü canavarın üstündeki kutu)</h3>
+      <label class="chk"><input type="checkbox" data-k="chest_on"> Kutu toplamayı kullan</label>
+      <div class="f">
+        <label class="fld">Kutu tuşu (açmak için)<input type="text" data-k="chest_key"></label>
+        <label class="fld">Kutu noktaları (merkeze göre px)<input type="text" data-k="chest_points"></label>
+        <label class="fld">Açılma bekleme (sn)<input type="text" data-k="chest_wait"></label>
+        <label class="fld">Toplama tıklaması (adet)<input type="text" data-k="chest_clicks"></label>
+      </div>
+      <label class="chk"><input type="checkbox" data-k="chest_take_all"> Kutudaki her şeyi al <span style="color:var(--muted)">(kapalıysa sadece para)</span></label>
+      <p class="note">Canavar ölünce üstüne sağ tıklanır, kutu açılır ve belirtilen tuşa basılır. Arka planda çalışır (PostMessage). “Sadece para” modunda oyunun kendi tuşunu kullanman gerekebilir.</p>
+
+      <h3>Yaklaşık konuma dönüş</h3>
+      <label class="chk"><input type="checkbox" data-k="return_on"> Loot sonrası yaklaşık konuma dön (her seferinde farklı nokta)</label>
+      <div class="f">
+        <label class="fld">Dönüş öncesi bekleme (sn)<input type="text" data-k="return_wait"></label>
+        <label class="fld">Dönüş sapması (± px, başlangıç noktasına yakın)<input type="text" data-k="jitter"></label>
+      </div>
+      <p class="note">Konum okunmadığı için dönüş yaklaşıktır: loot noktalarının ortalama ofsetinin tersine, her seferinde biraz farklı bir noktaya tıklanır.</p>
+    </div>
+
+    <div class="pane" id="p-det">
+      <h3>Ölü canavar tespiti (hedef HP barı pikseli)</h3>
+      <label class="chk"><input type="checkbox" data-k="px_on"> Kullan (kapalıysa sabit saldırı süresi kullanılır)</label>
+      <div class="f">
+        <label class="fld">X<input type="text" data-k="px_x"></label><label class="fld">Y<input type="text" data-k="px_y"></label>
+        <label class="fld">Renk<input type="text" data-k="px_color"></label><label class="fld">Tolerans<input type="text" data-k="px_tol"></label>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn sm" id="px-sample">Fareden al (3 sn)</button><span class="note" id="px-note" style="margin:0"></span></div>
+      <p class="note">Canavarı seç, “Fareden al”a bas ve 3 sn içinde fareyi HP barının dolu kısmına götür. Bu özellik ve ön plan modu için pencere görünür olmalı (küçültülmemiş, üst üste binmemiş).</p>
+    </div>
+
+    <div class="pane" id="p-log">
+      <div class="row" style="margin-bottom:10px">
+        <select id="log-src" style="width:200px"></select>
+        <span class="note" style="margin:0">Zaman damgalı günlük, 2 sn'de bir yenilenir.</span>
+      </div>
+      <pre id="logbox"></pre>
+    </div>
+  </div>
+  <div class="dfoot">
+    <button class="btn primary" id="d-save">Kaydet</button>
+    <button class="btn" id="d-copy">Bu ayarları tüm oturumlara kopyala</button>
+    <span class="note" style="margin:0;align-self:center">Skiller ve pot ayarları üst sekmelerden, tüm oturumlar için yapılır.</span>
+  </div>
+</aside>
+
+<div id="modal"><div class="box"><h2>Kovan'dan çık</h2>
+  <p>Oturum işlemleri bağımsız çalışır; paneli kapatmak onları durdurmaz.</p>
+  <div class="col">
+    <button class="btn primary" id="q-panel">Sadece paneli kapat (oturumlar devam etsin)</button>
+    <button class="btn danger" id="q-all">Tüm oturumları durdur ve kapat</button>
+    <button class="btn" id="q-cancel">Vazgeç</button>
+  </div></div></div>
+<div id="toast"></div>
+<div id="dead"><h2>Kovan kapatıldı</h2><div style="color:var(--muted)">Bu pencereyi kapatabilirsin. Tekrar açmak için start.exe'yi çalıştır.</div></div>
+
+<script>
+"use strict";
+const T = new URLSearchParams(location.search).get("t");
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const COLORS = {running:"var(--ok)",starting:"var(--accent)",stopped:"var(--muted)",idle:"var(--muted)",
+  error:"var(--bad)",crashed:"var(--bad)",window_closed:"var(--warn)",no_response:"var(--warn)"};
+let STATE = null, WINDOWS = [], cur = 0, curCfg = null, lastWinKey = "";
+
+async function api(path, body) {
+  const opt = {headers: {"X-Token": T}};
+  if (body !== undefined) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  return r.json();
+}
+let tt;
+function toast(msg, good) {
+  const t = $("#toast"); t.textContent = msg; t.className = "on" + (good ? " good" : "");
+  clearTimeout(tt); tt = setTimeout(() => t.className = "", 3200);
+}
+async function act(n, a, body, msg) {
+  const r = await api(`/api/session/${n}/${a}`, body || {});
+  if (r.error) toast(r.error);
+  else if (msg) toast(msg, true);
+  return r;
+}
+const fmtDur = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+const esc = t => String(t ?? "").replace(/[&<>"]/g, m => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[m]));
+const winLabel = w => `${w.title || "?"} · hwnd ${w.hwnd} · pid ${w.pid}`;
+
+/* ---------- kartlar ---------- */
+function buildCards() {
+  const g = $("#grid");
+  for (let n = 1; n <= 1; n++) {
+    const c = document.createElement("div");
+    c.className = "card"; c.id = "card" + n;
+    c.innerHTML = `
+      <div class="row"><span class="dot"></span><span class="title">Oturum ${n}</span><span class="badge">Hazır</span></div>
+      <select class="win"></select>
+      <div class="meta"></div>
+      <div class="stats">
+        <div class="stat"><span>Evre</span><b class="s-phase">-</b></div>
+        <div class="stat"><span>Tur</span><b class="s-kills">0</b></div>
+        <div class="stat"><span>Süre</span><b class="s-up">-</b></div>
+      </div>
+      <div class="chips"></div>
+      <div class="err" hidden></div>
+      <div class="actions">
+        <button class="btn primary grow a-start">▶ Başlat</button>
+        <button class="btn danger grow a-stop">■ Durdur</button>
+        <button class="btn icon a-cfg" title="Ayarlar">⚙</button>
+        <button class="btn icon a-show" title="Pencereyi göster">⧉</button>
+      </div>`;
+    g.appendChild(c);
+    $(".a-start", c).onclick = () => act(n, "start", {}, "Başlatıldı");
+    $(".a-stop", c).onclick = () => act(n, "stop", {}, "Durduruldu");
+    $(".a-cfg", c).onclick = () => openDrawer(n);
+    $(".a-show", c).onclick = () => act(n, "show");
+    $(".win", c).onchange = async e => { await act(n, "pick", {hwnd: +e.target.value || 0}); poll(); };
+  }
+}
+
+function fillWinSelect(sel, s) {
+  const key = WINDOWS.map(w => w.hwnd).join(",") + "|" + s.hwnd;
+  if (sel.dataset.key === key) return;
+  if (document.activeElement === sel) return;
+  sel.dataset.key = key;
+  let html = `<option value="0">— pencere seç —</option>`;
+  const has = WINDOWS.some(w => w.hwnd === s.hwnd);
+  if (s.hwnd && !has) html += `<option value="${s.hwnd}">(kapalı) hwnd ${s.hwnd}</option>`;
+  html += WINDOWS.map(w => `<option value="${w.hwnd}">${winLabel(w).replace(/</g, "&lt;")}</option>`).join("");
+  sel.innerHTML = html; sel.value = String(s.hwnd || 0);
+}
+
+function render() {
+  if (!STATE) return;
+  const cnt = {run: 0, bad: 0, warn: 0};
+  for (const s of STATE.sessions) {
+    const c = $("#card" + s.n), col = COLORS[s.status] || "var(--muted)";
+    c.style.setProperty("--c", col);
+    $(".badge", c).textContent = s.status_label;
+    fillWinSelect($(".win", c), s);
+    const w = s.window, meta = [];
+    if (!s.hwnd) meta.push(`<span class="tag warn">Pencere seçilmedi</span>`);
+    else if (!w.open) meta.push(`<span class="tag bad">Pencere KAPALI</span>`);
+    else {
+      meta.push(`<span class="tag ok">Pencere açık</span>`);
+      meta.push(w.minimized ? `<span class="tag">küçültülmüş</span>` : `<span class="tag">${w.w}×${w.h} @ ${w.x},${w.y}</span>`);
+      if (w.hung) meta.push(`<span class="tag bad">donmuş</span>`);
+      meta.push(`<span class="tag">pid ${w.pid}</span>`);
+    }
+    if (s.hwnd) meta.push(`<span class="tag">hwnd ${s.hwnd}</span>`);
+    meta.push(`<span class="tag">${s.mode === "fg" ? "ön plan" : "arka plan"}</span>`);
+    if (s.input) meta.push(`<span class="tag">giriş: ${s.input}</span>`);
+    if (s.genie) meta.push(`<span class="tag ${s.genie.startsWith("Genie aktif") ? "ok" : ""}">${esc(s.genie)}</span>`);
+    if (s.plain === "skill") meta.push(`<span class="tag ok">yalnızca skill</span>`);
+    else if (s.plain === "only") meta.push(`<span class="tag ok">yalnızca düz vuruş</span>`);
+    else if (s.plain === "mix") meta.push(`<span class="tag">arada düz vuruş</span>`);
+    if (s.running && s.hp != null) meta.push(`<span class="tag hp">HP %${s.hp}</span>`);
+    if (s.running && s.mp != null) meta.push(`<span class="tag mp">MP %${s.mp}</span>`);
+    $(".meta", c).innerHTML = meta.join("");
+    $(".s-phase", c).textContent = s.phase || "-";
+    $(".s-kills", c).textContent = s.kills;
+    $(".s-up", c).textContent = s.running && s.started ? fmtDur(STATE.now - s.started) : "-";
+    const ch = $(".chips", c), sig = JSON.stringify(s.skills);
+    if (ch.dataset.sig !== sig) {
+      ch.dataset.sig = sig;
+      ch.innerHTML = s.skills.length
+        ? s.skills.map(k => `<button class="chip ${k.on ? "on" : ""}" data-i="${k.i}" title="${k.type === "buff" ? "buff" : "saldırı"}">${esc(k.name)} · ${esc(k.key)}${k.type === "buff" ? " ⟳" : ""}</button>`).join("")
+        : `<span class="tag">Skiller sekmesinden skill ekle</span>`;
+      $$(".chip", ch).forEach(b => b.onclick = async () => { await act(s.n, "skill", {i: +b.dataset.i, on: !b.classList.contains("on")}); poll(); });
+    }
+    const er = $(".err", c);
+    er.hidden = !s.last_error; er.textContent = s.last_error;
+    $(".a-start", c).disabled = s.running;
+    $(".a-stop", c).disabled = !s.running;
+    if (s.status === "running" || s.status === "starting") cnt.run++;
+    else if (s.status === "error" || s.status === "crashed") cnt.bad++;
+    else if (s.status === "window_closed" || s.status === "no_response") cnt.warn++;
+  }
+  const total = STATE.sessions.length;
+  $("#summary").innerHTML =
+    `<span class="pill"><b>${cnt.run}</b> çalışıyor</span><span class="pill"><b>${Math.max(0, total - cnt.run - cnt.bad - cnt.warn)}</b> beklemede</span>` +
+    (cnt.warn ? `<span class="pill" style="color:var(--warn)"><b>${cnt.warn}</b> uyarı</span>` : "") +
+    (cnt.bad ? `<span class="pill" style="color:var(--bad)"><b>${cnt.bad}</b> hata</span>` : "");
+  const anyRun = cnt.run > 0;
+  $("#b-startall").disabled = anyRun;
+  $("#b-stopall").disabled = !anyRun;
+  const f11 = $("#b-f11");
+  f11.classList.toggle("live", anyRun);
+  f11.textContent = anyRun ? "⌨ F11 · Çalışıyor" : "⌨ F11 · Beklemede";
+  if (cur) updateDrawerHead();
+}
+
+async function poll() {
+  try { STATE = await api("/api/state"); if (document.activeElement !== $("#filter")) $("#filter").value = STATE.filter; render(); }
+  catch (e) { /* sunucu kapandıysa sessiz */ }
+}
+async function pollWindows() { try { WINDOWS = await api("/api/windows"); } catch (e) {} }
+
+/* HID / Interception hazırlık durumu (DLL + filtre sürücüsü) */
+async function pollHid() {
+  try {
+    const r = await api("/api/hid"), el = $("#hid-note");
+    if (!el) return;
+    const d = r.driver || {};
+    let tag, msg;
+    if (r.ready) {
+      tag = `<span class="tag ok">HID hazır</span>`;
+      msg = `Interception sürücüsü çalışıyor${r.dll ? " — " + r.dll.split("\\").pop() : ""}. Tuşlar donanım seviyesinde gönderiliyor.`;
+    } else if (d.installed && !d.running) {
+      tag = `<span class="tag warn">Reboot gerekli</span>`;
+      msg = r.hint || "Filtreler kayıtlı ama sürücüler henüz yüklenmedi.";
+    } else if (r.dll_error) {
+      tag = `<span class="tag warn">DLL sorunu</span>`;
+      msg = r.dll_error;
+    } else {
+      tag = `<span class="tag bad">HID kurulu değil</span>`;
+      msg = r.hint || "install-interception.exe /install gerekli.";
+    }
+    el.innerHTML = tag + " " + esc(msg) +
+      ` <span class="tag">PostMessage bu oyunda yetki hatası (UIPI) verdiği için devre dışı.</span>`;
+  } catch (e) { /* panel kapandıysa sessiz */ }
+}
+
+/* ---------- çekmece ---------- */
+const sess = n => STATE.sessions.find(s => s.n === n);
+function updateDrawerHead() {
+  const s = sess(cur); if (!s) return;
+  $("#d-title").textContent = `Oturum ${cur}`;
+  $("#d-badge").textContent = s.status_label;
+  $("#d-badge").style.setProperty("--c", COLORS[s.status] || "var(--muted)");
+  $("#d-dot").style.setProperty("--c", COLORS[s.status] || "var(--muted)");
+}
+function fillDrawerWin() {
+  const s = sess(cur), sel = $("#d-win");
+  let html = `<option value="0">— pencere seç —</option>`;
+  if (s.hwnd && !WINDOWS.some(w => w.hwnd === s.hwnd)) html += `<option value="${s.hwnd}">(kapalı) hwnd ${s.hwnd}</option>`;
+  html += WINDOWS.map(w => `<option value="${w.hwnd}">${winLabel(w).replace(/</g, "&lt;")}</option>`).join("");
+  sel.innerHTML = html; sel.value = String(s.hwnd || 0);
+}
+function readWinRect() {
+  const w = sess(cur).window;
+  if (w.open && !w.minimized) { $("#w-x").value = w.x; $("#w-y").value = w.y; $("#w-w").value = w.w; $("#w-h").value = w.h; }
+}
+async function openDrawer(n) {
+  cur = n; curCfg = await api("/api/config?n=" + n);
+  for (const el of $$("#drawer [data-k]")) {
+    const v = curCfg.settings[el.dataset.k];
+    if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? "";
+  }
+  $("#log-src").innerHTML = `<option value="${n}">Oturum ${n}</option><option value="panel">Panel</option>`;
+  fillDrawerWin(); readWinRect(); updateDrawerHead(); refreshLog();
+  $("#veil").classList.add("on"); $("#drawer").classList.add("on");
+}
+function closeDrawer() { cur = 0; $("#veil").classList.remove("on"); $("#drawer").classList.remove("on"); }
+function gather() {
+  const settings = {};
+  for (const el of $$("#drawer [data-k]")) settings[el.dataset.k] = el.type === "checkbox" ? el.checked : el.value;
+  return {settings};
+}
+async function refreshLog() {
+  if (!cur || !$("#p-log").classList.contains("on")) return;
+  const r = await api("/api/logs?src=" + $("#log-src").value), box = $("#logbox");
+  const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  box.textContent = r.text || "(günlük boş)";
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+
+/* ---------- global ayarlar: skiller, düz vuruş, pot ---------- */
+let GL = null;
+const getp = (o, p) => p.split(".").reduce((a, k) => a && a[k], o);
+const setp = (o, p, v) => { const ks = p.split("."), last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
+
+function buildSkillRows() {
+  $("#skrows").innerHTML = GL.skills.map((s, i) => `
+    <div class="sk" data-i="${i}">
+      <input type="checkbox" data-f="on" title="Kullan">
+      <input type="text" data-f="name" placeholder="Skill ${i + 1}">
+      <input type="text" data-f="key" placeholder="tuş">
+      <select data-f="type"><option value="attack">Saldırı</option><option value="buff">Buff</option></select>
+      <input type="text" data-f="delay" placeholder="genel">
+      <div class="iv"><input type="text" data-f="interval"><select data-f="unit"><option value="sn">sn</option><option value="dk">dk</option></select></div>
+      <input type="text" data-f="pre" placeholder="—">
+    </div>`).join("");
+  $$("#skrows [data-f=type], #skrows [data-f=on]").forEach(el => el.onchange = syncSkillRows);
+}
+function fillSkillRows() {
+  GL.skills.forEach((s, i) => $$(`#skrows .sk[data-i="${i}"] [data-f]`).forEach(el => {
+    if (el.type === "checkbox") el.checked = !!s[el.dataset.f]; else el.value = s[el.dataset.f] ?? "";
+  }));
+}
+function syncSkillRows() {
+  $$("#skrows .sk").forEach(row => {
+    const on = $("[data-f=on]", row).checked, buff = $("[data-f=type]", row).value === "buff";
+    row.classList.toggle("off", !on);
+    $$(".iv input, .iv select", row).forEach(e => e.disabled = !buff);
+  });
+  // "Sadece skill" ve "Sadece düz vuruş" birbirini dışlar; biri tiklenince diğeri kapanır.
+  // plain_mix (arada R) bu ikisinden bağımsız tiklenir.
+}
+function potPanel(k, title) {
+  return `<div class="panel"><h2>${title}</h2>
+    <p class="sub">Bar yüzdesi bu eşiğin altına inince pot basılır; aralık dolana kadar tekrar basılmaz.</p>
+    <label class="chk"><input type="checkbox" data-g="pots.${k}.on"> Otomatik kullan</label>
+    <div class="f">
+      <label class="fld">Pot tuşu<input type="text" data-g="pots.${k}.key"></label>
+      <label class="fld">Şu yüzdenin altına inince bas (%)<input type="text" data-g="pots.${k}.below"></label>
+      <label class="fld">Tekrar basma aralığı (sn)<input type="text" data-g="pots.${k}.cd"></label>
+    </div>
+    <div class="hr"></div>
+    <h3>Bar kalibrasyonu (pencere içi koordinat)</h3>
+    <div class="f">
+      <label class="fld">Sol uç X<input type="text" data-g="pots.${k}.x1"></label><label class="fld">Sağ uç X<input type="text" data-g="pots.${k}.x2"></label>
+      <label class="fld">Y<input type="text" data-g="pots.${k}.y"></label><label class="fld">Dolu bar rengi<input type="text" data-g="pots.${k}.color"></label>
+      <label class="fld">Renk toleransı<input type="text" data-g="pots.${k}.tol"></label>
+    </div>
+    <div class="bar" style="margin-top:12px"><button class="btn sm" data-cal="${k}:left">Sol ucu al (3 sn)</button>
+      <button class="btn sm" data-cal="${k}:right">Sağ ucu al (3 sn)</button><span class="note" data-calnote="${k}" style="margin:0"></span></div>
+    <p class="note">Karakterin barı doluyken “Sol ucu al”a bas, 3 sn içinde fareyi barın en sol dolu noktasına götür. Sonra “Sağ ucu al” ile barın en sağ ucuna götür.</p>
+  </div>`;
+}
+function fillGlobal() {
+  $$("[data-g]").forEach(el => { const v = getp(GL, el.dataset.g); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; });
+  fillSkillRows(); syncSkillRows();
+}
+function gatherGlobal() {
+  const g = JSON.parse(JSON.stringify(GL));
+  $$("[data-g]").forEach(el => setp(g, el.dataset.g, el.type === "checkbox" ? el.checked : el.value.trim()));
+  g.skills = $$("#skrows .sk").map(row => { const o = {}; $$("[data-f]", row).forEach(el => o[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value.trim()); return o; });
+  return g;
+}
+async function loadGlobal() {
+  GL = await api("/api/global");
+  buildSkillRows();
+  $("#potgrid").innerHTML = potPanel("hp", "Can (HP) potu") + potPanel("mp", "Mana (MP) potu");
+  $("#bars-n").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}">Oturum ${n}</option>`).join("");
+  fillGlobal();
+  bindAutoSave();
+  $$("[data-cal]").forEach(b => b.onclick = () => calibrate(...b.dataset.cal.split(":")));
+}
+async function saveGlobal(quiet) {
+  const r = await api("/api/global", gatherGlobal());
+  if (r.global) {
+    GL = r.global;
+    // Sadece gerçekten değişen alanları güncelle; tikleri zorla sıfırlama.
+    fillGlobal();
+    if (!quiet) toast("Kaydedildi, tüm oturumlara uygulandı", true);
+    poll();
+  }
+}
+let autoSaveT;
+function scheduleAutoSave() {
+  clearTimeout(autoSaveT);
+  autoSaveT = setTimeout(() => saveGlobal(true), 400);
+}
+function bindAutoSave() {
+  $$("[data-g]").forEach(el => el.addEventListener("change", scheduleAutoSave));
+  $$("#skrows [data-f]").forEach(el => el.addEventListener("change", scheduleAutoSave));
+}
+async function calibrate(kind, side) {
+  const note = $(`[data-calnote="${kind}"]`); note.textContent = "3 sn içinde fareyi bara götür…";
+  const r = await api("/api/sample", {});
+  const set = (k, v) => { $(`[data-g="pots.${kind}.${k}"]`).value = v; };
+  if (side === "left") { set("x1", r.x); set("y", r.y); set("color", r.color); } else { set("x2", r.x); }
+  note.textContent = `Alındı: x=${r.x}, y=${r.y}, ${r.color} — Kaydet'e bas.`;
+}
+
+/* ---------- Genie (yalnızca ekleme; mevcut ayarlara dokunmaz) ---------- */
+const GEN_DEFAULT = {
+  genie_enabled: true,
+  attack_mode: true, r_attack_mode: false, recovery_mode: true, support_2nd_skill: false,
+  use_recovery_skill_at: 65, attack_range: 51,
+  hp_potion_at: 75, mp_potion_at: 30,
+  attack_slots: [], support_slots: [],
+  hp_potion:  {key:"", interval:0, random:false, range:"5-7"},
+  mp_potion:  {key:"", interval:0, random:false, range:"5-7"},
+  other: {o1:true,o2:true,o3:true,o4:true,o5:true,o6:true,o7:true,o8:true,o9:true}
+};
+for (let i = 0; i < 8; i++) {
+  GEN_DEFAULT.attack_slots.push({on:false, key:""});
+  GEN_DEFAULT.support_slots.push({on:false, key:"", party:false});
+}
+const GEN_LABELS = {
+  genie_enabled:"Genie aktif", attack_mode:"Attack mode", r_attack_mode:"R Attack Mode", recovery_mode:"Recovery mode",
+  support_2nd_skill:"2. skill otomatik kullan"
+};
+const GEN_SLIDERS = {
+  attack:[{key:"use_recovery_skill_at",label:"Use recovery skill at %",min:0,max:100,suf:"%"},
+          {key:"attack_range",label:"Attack range",min:1,max:100,suf:"M"}],
+  recover:[{key:"hp_potion_at",label:"HP potion at %",min:0,max:100,suf:"%"},
+           {key:"mp_potion_at",label:"MP potion at %",min:0,max:100,suf:"%"}]
+};
+const GEN_OTHER = [
+  ["o1","Recovery item 1 HP altına inince şehre dön"],
+  ["o2","Recovery item 1 MP altına inince şehre dön"],
+  ["o3","Ok yoksa şehre dön (sadece Rogue)"],
+  ["o4","Parti dağılırsa şehre dön"],
+  ["o5","Partide tek hayatta kalan sensen şehre git"],
+  ["o6","Silah dayanıklılığı 0 olursa şehre git"],
+  ["o7","Büyü çekiciyle 100 dayanıklılığa kadar onar"],
+  ["o8","Knight Genie puanı 1 olunca Glace Spirit kullan"],
+  ["o9","Familiar açlığı 9 olunca otomatik besle"]
+];
+let GEN = null, genieSaveT;
+
+function genieSlots(group) {
+  const box = $(`#g-${group}-slots`);
+  box.innerHTML = Array.from({length:8}, (_, i) => `
+    <div class="g-slot off" data-gi="${i}">
+      <input type="checkbox" data-f="on" title="Aç / kapat">
+      <input type="text" data-f="key" placeholder="tuş">
+      ${group === "support" ? '<input type="checkbox" data-f="party" title="Party" style="width:15px;height:15px">' : ""}
+    </div>`).join("");
+  $$(".g-slot input", box).forEach(el => el.addEventListener("change", () => {
+    const row = el.closest(".g-slot"), i = +row.dataset.gi, arr = GEN[`${group}_slots`];
+    arr[i][el.dataset.f] = el.type === "checkbox" ? el.checked : el.value.trim().toUpperCase();
+    row.classList.toggle("off", !arr[i].on);
+    scheduleGenieSave();
+  }));
+}
+function geniePotions() {
+  const ranges = ["1-3","3-5","5-7","7-9","9-12","12-15","15-20","20-30","30-45","45-60"];
+  const secs = [`<option value="0">Kapalı</option>`]
+    .concat(Array.from({length:60}, (_,i) => `<option value="${i+1}">${i+1} sn</option>`)).join("");
+  $("#g-recover-keys").innerHTML = ["hp","mp"].map(k => `
+    <div class="panel g-potion" data-gp="${k}" style="margin-bottom:12px">
+      <h2>${k.toUpperCase()} pot tuşu</h2>
+      <div class="g-potrow">
+        <label class="fld">Tuş<input type="text" data-pf="key" placeholder="ör. 1"></label>
+        <label class="fld">Saniye<select data-pf="interval">${secs}</select></label>
+        <label class="chk"><input type="checkbox" data-pf="random"> Aralıklı</label>
+        <label class="fld">Aralık<select data-pf="range">${ranges.map(r => `<option value="${r}">${r} sn</option>`).join("")}</select></label>
+      </div>
+    </div>`).join("");
+  $$("#g-recover-keys [data-pf]").forEach(el => el.addEventListener("change", () => {
+    const box = el.closest("[data-gp]"), d = GEN[box.dataset.gp + "_potion"];
+    if (!d) return;
+    d[el.dataset.pf] = el.type === "checkbox" ? el.checked : el.value.trim().toUpperCase();
+    const rng = $('[data-pf="range"]', box);
+    if (rng) rng.disabled = !d.random;
+    scheduleGenieSave();
+  }));
+}
+function genieSliders() {
+  for (const group of ["attack", "recover"]) {
+    $(`#g-${group}-sliders`).innerHTML = GEN_SLIDERS[group].map(s => `
+      <div class="g-slider" data-gs="${s.key}">
+        <span class="g-name">${s.label}</span>
+        <button class="btn sm" data-dir="-1">◀</button>
+        <input type="range" min="${s.min}" max="${s.max}" value="${GEN[s.key]}">
+        <button class="btn sm" data-dir="1">▶</button>
+        <span class="g-val">${GEN[s.key]}${s.suf}</span>
+      </div>`).join("");
+  }
+  $$(".g-slider").forEach(box => {
+    const s = [...GEN_SLIDERS.attack, ...GEN_SLIDERS.recover].find(x => x.key === box.dataset.gs);
+    const range = $("input[type=range]", box), val = $(".g-val", box);
+    const apply = v => { v = Math.max(s.min, Math.min(s.max, +v)); range.value = v; GEN[s.key] = v; val.textContent = v + s.suf; scheduleGenieSave(); };
+    range.addEventListener("input", () => apply(range.value));
+    $$("button", box).forEach(b => b.onclick = () => apply(+range.value + (+b.dataset.dir || 0)));
+  });
+}
+function fillGenie() {
+  $$(".g-toggle").forEach(b => {
+    const k = b.dataset.gk, on = !!GEN[k];
+    b.classList.toggle("on", on);
+    b.textContent = (GEN_LABELS[k] || k) + ": " + (on ? "On" : "Off");
+  });
+  $$("[data-gk][type=checkbox]").forEach(el => el.checked = !!GEN[el.dataset.gk]);
+  for (const group of ["attack", "support"]) {
+    $$(`#g-${group}-slots .g-slot`).forEach((row, i) => {
+      const d = GEN[`${group}_slots`][i] || {on:false,key:"",party:false};
+      $$("input", row).forEach(el => { el.checked = !!d[el.dataset.f]; if (el.type === "text") el.value = d.key || ""; });
+      row.classList.toggle("off", !d.on);
+    });
+  }
+  for (const group of ["attack", "recover"]) {
+    GEN_SLIDERS[group].forEach(s => {
+      const box = $(`.g-slider[data-gs="${s.key}"]`);
+      if (box) { $("input[type=range]", box).value = GEN[s.key]; $(".g-val", box).textContent = GEN[s.key] + s.suf; }
+    });
+  }
+  $$("#g-other-list [data-go]").forEach(el => el.checked = !!(GEN.other || {})[el.dataset.go]);
+  for (const k of ["hp", "mp"]) {
+    const d = GEN[k + "_potion"] || {}, box = $(`[data-gp="${k}"]`);
+    if (!box) continue;
+    $$("[data-pf]", box).forEach(el => {
+      if (el.type === "checkbox") el.checked = !!d[el.dataset.pf];
+      else el.value = d[el.dataset.pf] ?? "";
+    });
+    const rng = $('[data-pf="range"]', box);
+    if (rng) rng.disabled = !d.random;
+  }
+}
+async function loadGenie() {
+  try { GEN = Object.assign({}, GEN_DEFAULT, await api("/api/genie")); }
+  catch (e) { GEN = JSON.parse(JSON.stringify(GEN_DEFAULT)); }
+  for (const g of ["attack", "support"])
+    if (!Array.isArray(GEN[`${g}_slots`])) GEN[`${g}_slots`] = JSON.parse(JSON.stringify(GEN_DEFAULT[`${g}_slots`]));
+  for (const k of ["hp", "mp"])
+    if (!GEN[k + "_potion"]) GEN[k + "_potion"] = JSON.parse(JSON.stringify(GEN_DEFAULT[k + "_potion"]));
+  genieSlots("attack"); genieSlots("support"); geniePotions(); genieSliders();
+  $("#g-other-list").innerHTML = GEN_OTHER.map(([k, label]) =>
+    `<label class="chk"><input type="checkbox" data-go="${k}"> ${label}</label>`).join("");
+  $$("#g-other-list [data-go]").forEach(el => el.onchange = () => {
+    GEN.other = GEN.other || {}; GEN.other[el.dataset.go] = el.checked; scheduleGenieSave();
+  });
+  $$(".g-toggle").forEach(b => b.onclick = () => { GEN[b.dataset.gk] = !GEN[b.dataset.gk]; fillGenie(); scheduleGenieSave(); });
+  $$("[data-gk][type=checkbox]").forEach(el => el.onchange = () => { GEN[el.dataset.gk] = el.checked; scheduleGenieSave(); });
+  fillGenie();
+}
+async function saveGenie() {
+  try { const r = await api("/api/genie", GEN); if (r.genie) GEN = r.genie; }
+  catch (e) { toast("Genie kaydedilemedi", false); }
+}
+function scheduleGenieSave() { clearTimeout(genieSaveT); genieSaveT = setTimeout(() => saveGenie(), 400); }
+$$("#genie-tabs button").forEach(b => b.onclick = () => {
+  $$("#genie-tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $$(".genie-pane").forEach(p => p.classList.toggle("on", p.id === "g-" + b.dataset.gt));
+});
+
+/* ---------- olaylar ---------- */
+$$("#nav button").forEach(b => b.onclick = () => {
+  $$("#nav button").forEach(x => x.classList.toggle("on", x === b));
+  $$(".view").forEach(v => v.classList.toggle("on", v.id === b.dataset.v));
+});
+$("#g-save-skills-top").onclick = saveGlobal; $("#g-save-pots").onclick = saveGlobal;
+$("#g-only").onchange = () => { if ($("#g-only").checked) $("#g-skillonly").checked = false; syncSkillRows(); scheduleAutoSave(); };
+$("#g-skillonly").onchange = () => { if ($("#g-skillonly").checked) $("#g-only").checked = false; syncSkillRows(); scheduleAutoSave(); };
+$("#bars-test").onclick = async () => {
+  const r = await api(`/api/session/${$("#bars-n").value}/bars`, {});
+  const f = v => v == null ? "okunamadı" : "%" + v;
+  $("#bars-out").textContent = r.error ? r.error : `HP ${f(r.hp)} · MP ${f(r.mp)}`;
+};
+$("#d-close").onclick = closeDrawer; $("#veil").onclick = closeDrawer;
+$$(".tab").forEach(t => t.onclick = () => {
+  $$(".tab").forEach(x => x.classList.toggle("on", x === t));
+  $$(".pane").forEach(p => p.classList.toggle("on", p.id === t.dataset.p));
+  refreshLog();
+});
+$("#log-src").onchange = refreshLog;
+$("#d-win").onchange = async e => { const r = await act(cur, "pick", {hwnd: +e.target.value || 0}); if (r.error) fillDrawerWin(); poll(); };
+$("#w-apply").onclick = async () => { await act(cur, "window", {x: +$("#w-x").value, y: +$("#w-y").value, w: +$("#w-w").value, h: +$("#w-h").value}); toast("Pencere ayarlandı", true); };
+$("#w-read").onclick = readWinRect;
+$("#w-show").onclick = () => act(cur, "show");
+$("#d-save").onclick = async () => { const r = await act(cur, "config", gather()); if (!r.error) toast("Kaydedildi", true); poll(); };
+$("#d-copy").onclick = async () => { const r = await act(cur, "config", {...gather(), copy_all: true}); if (!r.error) toast("Ayarlar tüm oturumlara kopyalandı", true); poll(); };
+$("#px-sample").onclick = async () => {
+  $("#px-note").textContent = "3 sn içinde fareyi HP barına götür…";
+  const r = await api("/api/sample", {});
+  $('[data-k="px_x"]').value = r.x; $('[data-k="px_y"]').value = r.y; $('[data-k="px_color"]').value = r.color;
+  $('[data-k="px_on"]').checked = true; $("#px-note").textContent = `Alındı: ${r.x},${r.y} ${r.color} — Kaydet'e bas.`;
+};
+$("#b-scan").onclick = async () => { await api("/api/filter", {filter: $("#filter").value}); const r = await api("/api/scan", {}); WINDOWS = r.windows; toast(`Tara ve ata: ${r.windows.length} pencere bulundu`, true); poll(); };
+$("#filter").onchange = () => api("/api/filter", {filter: $("#filter").value});
+$("#b-startall").onclick = async () => { await api("/api/all/start", {}); toast("Başlatıldı", true); poll(); };
+$("#b-stopall").onclick = async () => { await api("/api/all/stop", {}); toast("Durduruldu", true); poll(); };
+$("#b-f11").onclick = async () => { const anyRun = STATE && STATE.sessions.some(s => s.running); await api(anyRun ? "/api/all/stop" : "/api/all/start", {}); toast(anyRun ? "Durduruldu" : "Başlatıldı", true); poll(); };
+$("#b-quit").onclick = () => $("#modal").classList.add("on");
+$("#q-cancel").onclick = () => $("#modal").classList.remove("on");
+async function quit(stop) { $("#modal").classList.remove("on"); await api("/api/quit", {stop_sessions: stop}); $("#dead").classList.add("on"); clearInterval(iv1); clearInterval(iv2); setTimeout(() => window.close(), 600); }
+$("#q-panel").onclick = () => quit(false);
+$("#q-all").onclick = () => quit(true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeDrawer(); $("#modal").classList.remove("on"); } });
+
+buildCards();
+loadGlobal();
+loadGenie();
+pollWindows().then(poll);
+pollHid();
+const iv1 = setInterval(poll, 1000);
+const iv2 = setInterval(() => { pollWindows(); pollHid(); refreshLog(); }, 2000);
+</script>
+</body>
+</html>
