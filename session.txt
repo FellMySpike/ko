@@ -1601,3 +1601,29 @@ NOTLAR:
   * `py_compile` temiz, `restart.py` panel hazır, `install.exe`
     güncellendi ve GitHub'a pushlandı.
 ====================================================================
+
+====================================================================
+46) "POT & CAN" SEKMESİ KALDIRILDI (10.12.2026 22:46)
+====================================================================
+- İstek: Panelden "Pot & Can" sekmesinin kaldırılması.
+- Değişen dosya:
+  * app\web\index.html (canlı kurulum + repo)
+- Yapılan:
+  * Nav'daki "Pot & Can" butonu ve `<section id="v-pots">` kaldırıldı.
+  * Ölü kod temizlendi: `potPanel()`, `calibrate()`, `#potgrid`/`#bars-n`
+    doldurma satırları, `#bars-test` ve `#g-save-pots` olayları,
+    `.potgrid` CSS kuralı.
+  * Backend'e (kovan_worker.check_pots, /api/session/N/bars) DOKUNULMADI.
+    panel.json'da pots.hp.on / pots.mp.on zaten `false` olduğu için
+    eski pot sistemi çalışmıyor; arka planda gizli bir basış olmaz.
+    `gatherGlobal()` GL'nin kopyasından çalıştığı için mevcut `pots`
+    değerleri kayıtlarda aynen korunur.
+- Not: Genie'deki "Use recovery skill at %" ve "HP/MP potion at %"
+  bar eşikleri zaten bu sekmedeki kalibrasyona bağlıydı ve çalışmıyordu;
+  bar okuma işlevi ileride Genie'ye ayrıca eklenecek.
+- Doğrulama:
+  * index.html <script> bloğu: node --check OK.
+  * restart.py: panel hazır; sunulan HTML'de v-pots YOK, Skiller ve
+    Genie VAR.
+  * install.exe yeniden paketlendi, GitHub'a pushlandı.
+====================================================================

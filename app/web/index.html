@@ -71,7 +71,6 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:0 0 22px}
 .sk input[type=checkbox]{width:18px;height:18px;justify-self:center}
 .sk .iv{display:flex;gap:6px}.sk .iv input{width:64px}.sk .iv select{width:56px;padding:7px 4px}
 .sk.off input[type=text],.sk.off select{opacity:.55}
-.potgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
 .hr{height:1px;background:var(--line);margin:14px 0}
 .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tag.hp{color:#ff8a94}.tag.mp{color:#8fb1ff}
@@ -156,7 +155,6 @@ pre#logbox{margin:0;background:#0c0e13;border:1px solid var(--line);border-radiu
     <button class="on" data-v="v-sessions">Oturumlar</button>
     <button data-v="v-genie">Genie</button>
     <button data-v="v-skills">Skiller</button>
-    <button data-v="v-pots">Pot &amp; Can</button>
   </nav>
   <div class="summary" id="summary"></div>
   <div class="spacer"></div>
@@ -254,22 +252,6 @@ pre#logbox{margin:0;background:#0c0e13;border:1px solid var(--line);border-radiu
       <label class="chk" style="margin-top:10px"><input type="checkbox" data-g="no_repeat"> Üst üste aynı saldırı skillini tekrar etme <span style="color:var(--muted)">(kapalıyken tamamen bağımsız rastgele seçim)</span></label>
       <p class="sub" style="margin:8px 0 0">“Sonraki bekleme” boşsa oturumun genel “skill arası bekleme” süresi kullanılır. “Önce tuş” opsiyoneldir (ör. buff için kendini hedefleme tuşu).</p>
     </div>
-  </section>
-
-  <section class="view" id="v-pots">
-    <div class="potgrid" id="potgrid"></div>
-    <div class="panel">
-      <h2>Kontrol</h2>
-      <div class="f" style="max-width:640px">
-        <label class="fld">Can/mana kontrol aralığı (ms)<input type="text" data-g="pots.check"></label>
-      </div>
-      <div class="bar" style="margin-top:12px">
-        <select id="bars-n" style="width:140px"></select>
-        <button class="btn sm" id="bars-test">Test oku</button><span class="note" id="bars-out" style="margin:0"></span>
-      </div>
-      <p class="note">Yüzde, pencerenin ekranındaki can/mana barının dolu kısmı okunarak bulunur (oyun belleğine dokunulmaz). Bu yüzden pencere görünür olmalı: küçültülmemiş ve üst üste binmemiş (Döşe 4×2 işini görür). Bar okunamazsa pot basılmaz.</p>
-    </div>
-    <button class="btn primary" id="g-save-pots">Kaydet (tüm oturumlara uygula)</button>
   </section>
 </main>
 <footer>Parola ve hesap bilgisi hiçbir yerde istenmez veya saklanmaz · Veri klasörü: %LOCALAPPDATA%\Kovan</footer>
@@ -631,27 +613,6 @@ function syncSkillRows() {
   // "Sadece skill" ve "Sadece düz vuruş" birbirini dışlar; biri tiklenince diğeri kapanır.
   // plain_mix (arada R) bu ikisinden bağımsız tiklenir.
 }
-function potPanel(k, title) {
-  return `<div class="panel"><h2>${title}</h2>
-    <p class="sub">Bar yüzdesi bu eşiğin altına inince pot basılır; aralık dolana kadar tekrar basılmaz.</p>
-    <label class="chk"><input type="checkbox" data-g="pots.${k}.on"> Otomatik kullan</label>
-    <div class="f">
-      <label class="fld">Pot tuşu<input type="text" data-g="pots.${k}.key"></label>
-      <label class="fld">Şu yüzdenin altına inince bas (%)<input type="text" data-g="pots.${k}.below"></label>
-      <label class="fld">Tekrar basma aralığı (sn)<input type="text" data-g="pots.${k}.cd"></label>
-    </div>
-    <div class="hr"></div>
-    <h3>Bar kalibrasyonu (pencere içi koordinat)</h3>
-    <div class="f">
-      <label class="fld">Sol uç X<input type="text" data-g="pots.${k}.x1"></label><label class="fld">Sağ uç X<input type="text" data-g="pots.${k}.x2"></label>
-      <label class="fld">Y<input type="text" data-g="pots.${k}.y"></label><label class="fld">Dolu bar rengi<input type="text" data-g="pots.${k}.color"></label>
-      <label class="fld">Renk toleransı<input type="text" data-g="pots.${k}.tol"></label>
-    </div>
-    <div class="bar" style="margin-top:12px"><button class="btn sm" data-cal="${k}:left">Sol ucu al (3 sn)</button>
-      <button class="btn sm" data-cal="${k}:right">Sağ ucu al (3 sn)</button><span class="note" data-calnote="${k}" style="margin:0"></span></div>
-    <p class="note">Karakterin barı doluyken “Sol ucu al”a bas, 3 sn içinde fareyi barın en sol dolu noktasına götür. Sonra “Sağ ucu al” ile barın en sağ ucuna götür.</p>
-  </div>`;
-}
 function fillGlobal() {
   $$("[data-g]").forEach(el => { const v = getp(GL, el.dataset.g); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; });
   fillSkillRows(); syncSkillRows();
@@ -665,11 +626,8 @@ function gatherGlobal() {
 async function loadGlobal() {
   GL = await api("/api/global");
   buildSkillRows();
-  $("#potgrid").innerHTML = potPanel("hp", "Can (HP) potu") + potPanel("mp", "Mana (MP) potu");
-  $("#bars-n").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}">Oturum ${n}</option>`).join("");
   fillGlobal();
   bindAutoSave();
-  $$("[data-cal]").forEach(b => b.onclick = () => calibrate(...b.dataset.cal.split(":")));
 }
 async function saveGlobal(quiet) {
   const r = await api("/api/global", gatherGlobal());
@@ -690,14 +648,6 @@ function bindAutoSave() {
   $$("[data-g]").forEach(el => el.addEventListener("change", scheduleAutoSave));
   $$("#skrows [data-f]").forEach(el => el.addEventListener("change", scheduleAutoSave));
 }
-async function calibrate(kind, side) {
-  const note = $(`[data-calnote="${kind}"]`); note.textContent = "3 sn içinde fareyi bara götür…";
-  const r = await api("/api/sample", {});
-  const set = (k, v) => { $(`[data-g="pots.${kind}.${k}"]`).value = v; };
-  if (side === "left") { set("x1", r.x); set("y", r.y); set("color", r.color); } else { set("x2", r.x); }
-  note.textContent = `Alındı: x=${r.x}, y=${r.y}, ${r.color} — Kaydet'e bas.`;
-}
-
 /* ---------- Genie (yalnızca ekleme; mevcut ayarlara dokunmaz) ---------- */
 const GEN_DEFAULT = {
   genie_enabled: true,
@@ -913,14 +863,9 @@ $$("#nav button").forEach(b => b.onclick = () => {
   $$("#nav button").forEach(x => x.classList.toggle("on", x === b));
   $$(".view").forEach(v => v.classList.toggle("on", v.id === b.dataset.v));
 });
-$("#g-save-skills-top").onclick = saveGlobal; $("#g-save-pots").onclick = saveGlobal;
+$("#g-save-skills-top").onclick = saveGlobal;
 $("#g-only").onchange = () => { if ($("#g-only").checked) $("#g-skillonly").checked = false; syncSkillRows(); scheduleAutoSave(); };
 $("#g-skillonly").onchange = () => { if ($("#g-skillonly").checked) $("#g-only").checked = false; syncSkillRows(); scheduleAutoSave(); };
-$("#bars-test").onclick = async () => {
-  const r = await api(`/api/session/${$("#bars-n").value}/bars`, {});
-  const f = v => v == null ? "okunamadı" : "%" + v;
-  $("#bars-out").textContent = r.error ? r.error : `HP ${f(r.hp)} · MP ${f(r.mp)}`;
-};
 $("#d-close").onclick = closeDrawer; $("#veil").onclick = closeDrawer;
 $$(".tab").forEach(t => t.onclick = () => {
   $$(".tab").forEach(x => x.classList.toggle("on", x === t));
