@@ -222,8 +222,6 @@ pre#logbox{margin:0;background:#0c0e13;border:1px solid var(--line);border-radiu
         <h3>Wolf defans / destek tuşları (3 tuş)</h3>
         <p class="sub">Dakika (0-3) ve saniye yaz; sadece saniye de yazabilirsin. "Aralıklı" tiklenirse seçilen aralıkta rastgele basılır.</p>
         <div id="g-support-timers"></div>
-        <h3>Support skills (8 slot)</h3>
-        <div class="g-slots" id="g-support-slots"></div>
       </div>
     </div>
 
@@ -716,9 +714,9 @@ const GEN_DEFAULT = {
   hp_potion:  {key:"", interval:0, random:false, range:"5-7"},
   mp_potion:  {key:"", interval:0, random:false, range:"5-7"},
   support_timers: [
+    {label:"Wolf",              on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"},
     {label:"Wolf ikili defans", on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"},
-    {label:"Wolf tekli defans", on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"},
-    {label:"Ek destek tuşu",    on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"}
+    {label:"Wolf tekli defans", on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"}
   ],
   other: {o1:true,o2:true,o3:true,o4:true,o5:true,o6:true,o7:true,o8:true,o9:true}
 };
@@ -809,6 +807,7 @@ function genieSupportTimers() {
       if (!d) return;
       if (el.type === "checkbox") d[f] = el.checked;
       else if (f === "key") d[f] = el.value.trim().toUpperCase();
+      else if (f === "range") d[f] = el.value;
       else { d[f] = Math.max(0, Math.min(f === "minute" ? 3 : 59, parseInt(el.value, 10) || 0)); el.value = d[f]; }
       box.classList.toggle("off", !d.on);
       const rng = $('[data-tf="range"]', box);
@@ -885,7 +884,7 @@ async function loadGenie() {
     GEN_DEFAULT.support_timers.forEach((d, i) => {
       GEN.support_timers[i] = Object.assign({}, d, GEN.support_timers[i] || {});
     });
-  genieSlots("attack"); genieSlots("support"); geniePotions(); genieSupportTimers(); genieSliders();
+  genieSlots("attack"); geniePotions(); genieSupportTimers(); genieSliders();
   $("#g-other-list").innerHTML = GEN_OTHER.map(([k, label]) =>
     `<label class="chk"><input type="checkbox" data-go="${k}"> ${label}</label>`).join("");
   $$("#g-other-list [data-go]").forEach(el => el.onchange = () => {

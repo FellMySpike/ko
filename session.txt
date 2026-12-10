@@ -1528,3 +1528,30 @@ NOTLAR:
   - Bar işlevi (gerçek HP yüzdesini oyun ekranından okuma) bu turda
     YAPILMADI; mevcut state["hp"] altyapısı kullanıldı.
 ====================================================================
+
+====================================================================
+43) GENIE SUPPORT DÜZELTMELERİ (10.12.2026 22:13)
+====================================================================
+- İstek:
+  1) Support sekmesindeki "Support skills (8 slot)" kaldırılsın.
+  2) Timer isimleri: "Wolf", "Wolf ikili defans", "Wolf tekli defans".
+  3) "Aralıklı" seçilince değerlerin kaybolması hatası düzeltilsin.
+  4) Süre (dakika+saniye) + "Aralıklı" birlikte çalışsın (ör. 2 dk +
+     12-15 sn -> 132-135 sn arasında bassın).
+- Değişen dosyalar:
+  * C:\Users\tr\AppData\Local\Programs\Kovan\app\web\index.html
+  * C:\Users\tr\AppData\Local\Programs\Kovan\app\kovan_worker.py
+- Yapılan:
+  * `#g-support-slots` HTML'i ve `genieSlots("support")` çağrısı
+    kaldırıldı.
+  * `GEN_DEFAULT.support_timers` etiketleri güncellendi.
+  * `genieSupportTimers()` içinde `else if (f === "range") d[f] = el.value;`
+    eklendi (önceki `else` dalı `"12-15"` değerini `parseInt` ile `12`
+    yapıp select'i boşaltıyordu).
+  * `Worker.genie_support_timers()` içinde `base = float(minutes*60 + seconds)`,
+    `random` açıkken `delay = base + random.uniform(lo, hi)` yapıldı.
+- Doğrulama:
+  * `py_compile` (kovan_worker.py): temiz.
+  * `restart.py`: panel yeniden başlatıldı ("hazır: 1 oturum").
+  * `install.exe` güncellendi (873 dosya, `testzip() == None`).
+====================================================================

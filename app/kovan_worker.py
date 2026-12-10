@@ -429,6 +429,7 @@ class Worker:
                 seconds = max(0, min(59, int(d.get("second", 0) or 0)))
             except (TypeError, ValueError):
                 minutes = seconds = 0
+            base = float(minutes * 60 + seconds)
             delay = None
             if d.get("random"):
                 bits = str(d.get("range", "5-7")).split("-")
@@ -437,9 +438,9 @@ class Worker:
                 except (ValueError, IndexError):
                     lo, hi = 5, 7
                 lo, hi = max(1, lo), max(lo, hi)
-                delay = random.uniform(lo, hi)
-            elif minutes or seconds:
-                delay = float(minutes * 60 + seconds)
+                delay = base + random.uniform(lo, hi)
+            elif base > 0:
+                delay = base
             if delay is None or now < self.next_support_timers.get(i, 0):
                 continue
             self.next_support_timers[i] = now + delay
