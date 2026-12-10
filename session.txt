@@ -1567,3 +1567,37 @@ NOTLAR:
   * `restart.py` panel hazır; `install.exe` güncellendi ve GitHub'a
     pushlandı.
 ====================================================================
+
+====================================================================
+45) SUPPORT ETİKET GARANTİSİ + TEMEL SÜRE + ARALIKLI DÜZELTMESİ (10.12.2026 22:35)
+====================================================================
+- İstek:
+  1) İşlevi kalmayan "2. skill otomatik kullan: Off" kaldırılsın.
+  2) Support etiketleri kesin olarak "Wolf", "Çift Defans",
+     "Tekli Defans" görünsün (mevcut `genie.json` içindeki eski
+     etiketler paneli ezmesin).
+  3) Girilen süre (ör. 2 dk) temel aralık olsun; "Aralıklı" seçiliyse
+     her basıştan sonra `temel süre + rastgele aralık` (ör. 2 dk +
+     12-15 sn) beklensin ve kutudan çıkmadan yazılınca da (`input`
+     event) anında kaydedilsin.
+- Değişen dosyalar:
+  * C:\Users\tr\AppData\Local\Programs\Kovan\app\web\index.html
+  * C:\Users\tr\AppData\Local\Programs\Kovan\app\kovan_worker.py
+  * C:\Users\tr\AppData\Local\Kovan\genie.json (etiketler güncellendi)
+- Yapılan:
+  * `#g-support` içindeki `support_2nd_skill` butonu kaldırıldı.
+  * `loadGenie()` içinde `Object.assign(..., {label: d.label})` ile
+    sabit etiketler ("Wolf", "Çift Defans", "Tekli Defans") zorunlu
+    tutuldu; eski `genie.json` kayıtları artık eski ismi geri getirmez.
+  * `genieSupportTimers()` input alanlarına `change` yanında `input`
+    event'i eklendi (kutudan tıklayıp çıkmadan F11'e basılsa bile
+    yazılan dakika/saniye anında kaydedilir).
+  * `Worker.genie_support_timers()` içinde ayar imzası (`support_timer_sig`)
+    takibi eklendi; çalışma sırasında süre/aralık değişirse sayaç
+    anında yenilenir.
+  * `Worker.genie_potion()` içinde de `Aralıklı` seçiliyse
+    `interval + random.uniform(lo, hi)` olarak eşitlendi.
+- Doğrulama:
+  * `py_compile` temiz, `restart.py` panel hazır, `install.exe`
+    güncellendi ve GitHub'a pushlandı.
+====================================================================

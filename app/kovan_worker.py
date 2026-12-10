@@ -127,6 +127,7 @@ class Worker:
         self.genie = {}          # Knight Genie ayarları (genie.json; yoksa mevcut davranış)
         self.next_support = 0.0
         self.next_support_timers = {}   # support zamanlayıcıları (wolf ikili/tekli vb.)
+        self.support_timer_sig = {}     # ayar değişince sayacı yenilemek için
         self.next_recovery = 0.0        # attack > recovery tuşu
         self.next_hp = 0.0
         self.next_mp = 0.0
@@ -366,7 +367,7 @@ class Worker:
                 except (ValueError, IndexError):
                     lo, hi = 5, 7
                 lo, hi = max(1, lo), max(lo, hi)
-                setattr(self, attr, now + random.uniform(lo, hi))
+                setattr(self, attr, now + interval + random.uniform(lo, hi))
             else:
                 setattr(self, attr, now + interval)
             due = True
@@ -429,6 +430,10 @@ class Worker:
                 seconds = max(0, min(59, int(d.get("second", 0) or 0)))
             except (TypeError, ValueError):
                 minutes = seconds = 0
+            sig = (k, minutes, seconds, bool(d.get("random")), str(d.get("range", "5-7")))
+            if self.support_timer_sig.get(i) != sig:
+                self.support_timer_sig[i] = sig
+                self.next_support_timers.pop(i, None)
             base = float(minutes * 60 + seconds)
             delay = None
             if d.get("random"):

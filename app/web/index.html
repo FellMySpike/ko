@@ -215,12 +215,7 @@ pre#logbox{margin:0;background:#0c0e13;border:1px solid var(--line);border-radiu
     <div class="genie-pane" id="g-support">
       <div class="panel">
         <h2>Support</h2>
-        <p class="sub">Destek skilleri. Party kutusu işaretli slotlar parti hedeflemesi için ayrılır (şimdilik yalnızca kaydedilir).</p>
-        <div class="g-modes">
-          <button class="btn g-toggle" data-gk="support_2nd_skill">2. skill otomatik kullan</button>
-        </div>
-        <h3>Wolf defans / destek tuşları (3 tuş)</h3>
-        <p class="sub">Dakika (0-3) ve saniye yaz; sadece saniye de yazabilirsin. "Aralıklı" tiklenirse seçilen aralıkta rastgele basılır.</p>
+        <p class="sub">Girilen süre (ör. 2 dk) temel basma aralığıdır. "Aralıklı" tiklenirse bu sürenin üzerine seçilen aralık (ör. +12-15 sn) rastgele eklenir.</p>
         <div id="g-support-timers"></div>
       </div>
     </div>
@@ -715,8 +710,8 @@ const GEN_DEFAULT = {
   mp_potion:  {key:"", interval:0, random:false, range:"5-7"},
   support_timers: [
     {label:"Wolf",         on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"},
-    {label:"Çift defans",  on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"},
-    {label:"Tekli defans", on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"}
+    {label:"Çift Defans",  on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"},
+    {label:"Tekli Defans", on:false, key:"", minute:"0", second:"0", random:false, range:"5-7"}
   ],
   other: {o1:true,o2:true,o3:true,o4:true,o5:true,o6:true,o7:true,o8:true,o9:true}
 };
@@ -802,18 +797,25 @@ function genieSupportTimers() {
       <label class="fld">Aralık<select data-tf="range">${ranges.map(r => `<option value="${r[0]}" ${r[0] === d.range ? "selected" : ""}>${r[1]}</option>`).join("")}</select></label>
     </div>`).join("");
   $$("#g-support-timers .g-timer").forEach((box, i) => {
-    $$("[data-tf]", box).forEach(el => el.addEventListener("change", () => {
-      const d = GEN.support_timers[i], f = el.dataset.tf;
-      if (!d) return;
+    const sync = (ev) => {
+      const el = ev.target, d = GEN.support_timers[i], f = el.dataset.tf;
+      if (!d || !f) return;
       if (el.type === "checkbox") d[f] = el.checked;
       else if (f === "key") d[f] = el.value.trim().toUpperCase();
       else if (f === "range") d[f] = el.value;
-      else { d[f] = Math.max(0, Math.min(f === "minute" ? 3 : 59, parseInt(el.value, 10) || 0)); el.value = d[f]; }
+      else {
+        d[f] = Math.max(0, Math.min(f === "minute" ? 3 : 59, parseInt(el.value, 10) || 0));
+        if (ev.type === "change") el.value = d[f];
+      }
       box.classList.toggle("off", !d.on);
       const rng = $('[data-tf="range"]', box);
       if (rng) rng.disabled = !d.random;
       scheduleGenieSave();
-    }));
+    };
+    $$("[data-tf]", box).forEach(el => {
+      el.addEventListener("change", sync);
+      if (el.tagName === "INPUT" && el.type !== "checkbox") el.addEventListener("input", sync);
+    });
     const rng = $('[data-tf="range"]', box);
     if (rng) rng.disabled = !GEN.support_timers[i].random;
   });
@@ -882,7 +884,7 @@ async function loadGenie() {
     GEN.support_timers = JSON.parse(JSON.stringify(GEN_DEFAULT.support_timers));
   else
     GEN_DEFAULT.support_timers.forEach((d, i) => {
-      GEN.support_timers[i] = Object.assign({}, d, GEN.support_timers[i] || {});
+      GEN.support_timers[i] = Object.assign({}, d, GEN.support_timers[i] || {}, {label: d.label});
     });
   genieSlots("attack"); geniePotions(); genieSupportTimers(); genieSliders();
   $("#g-other-list").innerHTML = GEN_OTHER.map(([k, label]) =>
